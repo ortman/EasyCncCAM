@@ -15,6 +15,7 @@ class ViewerCAM : public Ctrl {
 private:
 	Sizef coordSize = {100., 100.};
 	Vector<Operation*>* operations = NULL;
+	Operation* const* currentOp = NULL;
 	bool isDrawCoordinates = true;
 	bool isDrawDrillCenter = false;
 	bool isDrawMeasure = true;
@@ -61,21 +62,31 @@ public:
 		if (operations != NULL) {
 			OperationDrill *od;
 			for (Operation* o : *operations) {
+				if (currentOp != NULL && o == *currentOp) continue;
 				if (o != NULL) {
 					od = dynamic_cast<OperationDrill*>(o);
 					if (od != NULL) {
-						od->Draw(p, viewRect, scale, isDrawMeasure, isDrawDrillCenter);
+						od->Draw(p, viewRect, scale, isDrawMeasure, isDrawDrillCenter, false);
 					} else {
 						o->Draw(p, viewRect, scale, isDrawMeasure);
 					}
+				}
+			}
+			if (currentOp != NULL && *currentOp != NULL) {
+				od = dynamic_cast<OperationDrill*>(*currentOp);
+				if (od != NULL) {
+					od->Draw(p, viewRect, scale, isDrawMeasure, isDrawDrillCenter, true);
+				} else {
+					(*currentOp)->Draw(p, viewRect, scale, isDrawMeasure);
 				}
 			}
 		}
 		if (isDrawCoordinates) drawCoordinates(p, scale);
 	}
 	
-	void setOperations(Vector<Operation*>* o) {
+	void setOperations(Vector<Operation*>* o, Operation* const* currentOperation) {
 		operations = o;
+		currentOp = currentOperation;
 		Refresh();
 	}
 	

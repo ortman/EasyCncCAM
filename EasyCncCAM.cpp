@@ -186,7 +186,7 @@ EasyCncCAM::EasyCncCAM() {
 		updateOperationTab();
 	};
 	
-	viewer.setOperations(&operations);
+	viewer.setOperations(&operations, &currentOperation);
 	
 	clOperations.SetCursor(clOperations.GetCount()-1);
 	
@@ -220,7 +220,7 @@ EasyCncCAM::EasyCncCAM() {
 }
 
 EasyCncCAM::~EasyCncCAM() {
-	viewer.setOperations(NULL);
+	viewer.setOperations(NULL, NULL);
 	operationArrayTab.setOperation(NULL);
 	operationRoundlessTab.setOperation(NULL);
 	operationMillingTab.setOperation(NULL);
