@@ -77,7 +77,7 @@ EasyCncCAM::EasyCncCAM() {
 	
 	bRemoveOperation.Disable();
 	bAddOperation.WhenPush = [=] {
-		OperationDrill *o = new OperationDrillRoundless();
+		OperationDrill *o = new OperationDrillArray();
 		if (currentOperation != NULL) {
 			o->setTool(currentOperation->getTool());
 			OperationDrill* od = dynamic_cast<OperationDrill*>(currentOperation);

@@ -43,8 +43,8 @@ private:
 	
 public:
 	OperationDrillArray() {
-		size = {30., 20.};
-		count = {3, 2};
+		size = {20., 20.};
+		count = {1, 1};
 		onCenter = false;
 		widthType = LenAll;
 		heightType = LenAll;
@@ -52,8 +52,8 @@ public:
 	}
 	
 	OperationDrillArray(Operation *operation) : OperationDrill(operation) {
-		size = {30., 20.};
-		count = {3, 2};
+		size = {20., 20.};
+		count = {1, 1};
 		onCenter = false;
 		widthType = LenAll;
 		heightType = LenAll;
