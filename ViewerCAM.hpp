@@ -169,6 +169,15 @@ public:
 		Refresh();
 	}
 
+	void showOperationView(Operation& operation) {
+		viewRect = operation.getRect();
+		if (viewRect.GetWidth() == 0. && viewRect.GetHeight() == 0.) {
+			viewRect.Inflate(0.5);
+		}
+		addViewMargins();
+		Refresh();
+	}
+
 	void showAllView() {
 		if (operations != NULL && operations->GetCount() > 0) {
 			int cnt = operations->GetCount();
