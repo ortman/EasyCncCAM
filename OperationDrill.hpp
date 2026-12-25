@@ -10,7 +10,7 @@ protected:
 	OperationDrill(){};
 	
 public:
-	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false) {
+	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) {
 		const double toolRadius = tool.diameter / 2.;
 		if (tool.type == Tool::Thread) {
 			for (const Pointf& pd : drills) {
@@ -25,7 +25,7 @@ public:
 			for (const Pointf& pd : drills) {
 				p.Circle(pd.x, pd.y, toolRadius);
 			}
-			p.Stroke(Settings::drillLineWidth / scale, Settings::drillColor);
+			p.Stroke(Settings::drillLineWidth / scale, isCurrent ? Green : Settings::drillColor);
 		}
 		if (isDrawDrillCenter && tool.type != Tool::Thread) {
 			double lineLen2 = toolRadius + 5. / scale;

@@ -43,8 +43,8 @@ private:
 	
 public:
 	OperationDrillArray() {
-		size = {30., 20.};
-		count = {3, 2};
+		size = {20., 20.};
+		count = {1, 1};
 		onCenter = false;
 		widthType = LenAll;
 		heightType = LenAll;
@@ -52,8 +52,8 @@ public:
 	}
 	
 	OperationDrillArray(Operation *operation) : OperationDrill(operation) {
-		size = {30., 20.};
-		count = {3, 2};
+		size = {20., 20.};
+		count = {1, 1};
 		onCenter = false;
 		widthType = LenAll;
 		heightType = LenAll;
@@ -138,8 +138,8 @@ public:
 				"(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ") " + t_("Array:") + " " + count.ToString();
 	}
 	
-	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false) override {
-		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isDrawDrillCenter);
+	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) override {
+		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isDrawDrillCenter, isCurrent);
 		if (isMeasurers) {
 			double xLeft = center.x - (onCenter ? size.cx / 2. : 0.);
 			double xRight = xLeft + size.cx;
