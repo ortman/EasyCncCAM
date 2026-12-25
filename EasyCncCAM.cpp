@@ -109,6 +109,13 @@ EasyCncCAM::EasyCncCAM() {
 		}
 	};
 	
+	clOperations.WhenLeftDouble = [=] {
+		int i = clOperations.GetItem(clOperations.GetMouseViewPos());
+		if (i >= 0 && i < operations.GetCount() && operations[i] != NULL) {
+			viewer.showOperationView(*operations[i]);
+		}
+	};
+
 	clOperations.WhenRemove = [=] {
 		int idx = FindOperation(currentOperation);
 		if (idx >= 0) {
