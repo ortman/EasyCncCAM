@@ -88,11 +88,7 @@ EasyCncCAM::EasyCncCAM() {
 		operations.Add(o);
 		clOperations.Add((int64)o);
 		clOperations.SetCursor(clOperations.GetCount()-1);
-		if (Settings::viewerAutoRescale) {
-			viewer.showAllView();
-		} else {
-			viewer.Refresh();
-		}
+		viewer.updateOperationView();
 	};
 	
 	clOperations.WhenSel = [=] {
@@ -143,11 +139,7 @@ EasyCncCAM::EasyCncCAM() {
 	operationArrayTab.WhenAction =
 	operationRoundlessTab.WhenAction =
 	operationMillingTab.WhenAction = [=] {
-		if (Settings::viewerAutoRescale) {
-			viewer.showAllView();
-		} else {
-			viewer.Refresh();
-		}
+		viewer.updateOperationView();
 		clOperations.Refresh();
 	};
 	
@@ -265,11 +257,7 @@ void EasyCncCAM::updateOperationTab() {
 		}
 	}
 	tOperationSettings.Enable(currentOperation != NULL);
-	if (Settings::viewerAutoRescale) {
-		viewer.showAllView();
-	} else {
-		viewer.Refresh();
-	}
+	viewer.updateOperationView();
 }
 
 GUI_APP_MAIN {

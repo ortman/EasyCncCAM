@@ -13,6 +13,7 @@ using namespace Upp;
 
 class ViewerCAM : public Ctrl {
 private:
+	static constexpr double viewMarginFactor = 1.2;
 	Sizef coordSize = {100., 100.};
 	Vector<Operation*>* operations = NULL;
 	Operation* const* currentOp = NULL;
@@ -26,6 +27,17 @@ private:
 	double GetViewScale(Size sz) const {
 		Sizef viewSize = viewRect.GetSize();
 		return min(sz.cx / viewSize.cx, sz.cy / viewSize.cy);
+	}
+
+	void addViewMargins() {
+		Size sz = GetSize();
+		if (sz.cx <= 0 || sz.cy <= 0) return;
+
+		Sizef viewSize = viewRect.GetSize();
+		double scale = GetViewScale(sz);
+		double cx = (sz.cx / scale * viewMarginFactor - viewSize.cx) / 2.;
+		double cy = (sz.cy / scale * viewMarginFactor - viewSize.cy) / 2.;
+		viewRect.Inflate(cx, cy);
 	}
 
 	void drawCoordinates(DrawPainter &p, double scale) {
@@ -141,6 +153,22 @@ public:
 		Ctrl::OverrideCursor(Image::Arrow());
 	}
 	
+	void updateOperationView() {
+		if (Settings::viewerAutoRescale && currentOp != NULL && *currentOp != NULL) {
+			Rectf operationRect = (*currentOp)->getRect();
+			// Expand the area inside the margins before restoring the padding.
+			double inset = (1. - 1. / viewMarginFactor) / 2.;
+			Sizef viewSize = viewRect.GetSize();
+			Rectf innerRect = viewRect.Deflated(viewSize.cx * inset, viewSize.cy * inset);
+			if (!innerRect.Contains(operationRect)) {
+				innerRect.Union(operationRect);
+				viewRect = innerRect;
+				addViewMargins();
+			}
+		}
+		Refresh();
+	}
+
 	void showAllView() {
 		if (operations != NULL && operations->GetCount() > 0) {
 			int cnt = operations->GetCount();
@@ -155,17 +183,7 @@ public:
 		} else {
 			viewRect = {-100., -100., 100., 100.};
 		}
-		Sizef viewSize = viewRect.GetSize();
-		Size sz = GetSize();
-		double scale = GetViewScale(sz);
-		double cx = ((sz.cx / scale * 1.2) - viewSize.cx) / 2.;
-		double cy = ((sz.cy / scale * 1.2) - viewSize.cy) / 2.;
-		viewRect = {
-			viewRect.left - cx,
-			viewRect.top - cy,
-			viewRect.right + cx,
-			viewRect.bottom + cy
-		};
+		addViewMargins();
 		Refresh();
 	}
 };
