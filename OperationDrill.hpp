@@ -20,7 +20,7 @@ public:
 				);
 				p.Arc(pd, toolRadius, M_PI_2, M_PI_2 * 3.);
 			}
-			p.Stroke(Settings::threadLineWidth / scale, Settings::threadColor);
+			p.Stroke(Settings::threadLineWidth / scale, isCurrent ? Green : Settings::threadColor);
 		} else {
 			for (const Pointf& pd : drills) {
 				p.Circle(pd.x, pd.y, toolRadius);
