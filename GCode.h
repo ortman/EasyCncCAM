@@ -57,7 +57,8 @@ public:
 		return Move1(NAN, NAN, z, f);
 	}
 	virtual inline const String Move2(double x = NAN, double y = NAN, double i = NAN, double j = NAN, double z = NAN) { return ""; }
-	virtual inline const String Move3(double x = NAN, double y = NAN, double i = NAN, double j = NAN, double z = NAN) { return ""; }
+	virtual inline const String Move3(double x = NAN, double y = NAN, double i = NAN, double j = NAN,
+	                                 double z = NAN, double f = NAN) { return ""; }
 	
 	virtual inline const String RunSpindele(int speed, bool clockwise = true) { return ""; }
 	virtual inline const String SetFlat(GCode::Flat f) { return ""; }
@@ -65,6 +66,8 @@ public:
 	virtual inline const String Metric() { return ""; }
 	virtual inline const String CoordinateSystem(int num) { return ""; }
 	virtual inline const String AbsolutePos() { return ""; }
+	virtual inline const String IncrementalArcCenters() { return ""; }
+	virtual inline const String FeedPerMinute() { return ""; }
 	virtual inline const String IncrementPos() { return ""; }
 	virtual inline const String SpindeleOff() { return ""; }
 	virtual inline const String CoolantOn() { return ""; }

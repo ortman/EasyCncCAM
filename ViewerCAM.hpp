@@ -33,6 +33,7 @@ private:
 		Size sz = GetSize();
 		if (sz.cx <= 0 || sz.cy <= 0) return;
 
+		if (viewRect.GetWidth() == 0. && viewRect.GetHeight() == 0.) viewRect.Inflate(0.5);
 		Sizef viewSize = viewRect.GetSize();
 		double scale = GetViewScale(sz);
 		double cx = (sz.cx / scale * viewMarginFactor - viewSize.cx) / 2.;
@@ -171,9 +172,6 @@ public:
 
 	void showOperationView(Operation& operation) {
 		viewRect = operation.getRect();
-		if (viewRect.GetWidth() == 0. && viewRect.GetHeight() == 0.) {
-			viewRect.Inflate(0.5);
-		}
 		addViewMargins();
 		Refresh();
 	}

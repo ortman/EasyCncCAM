@@ -100,8 +100,8 @@ public:
 	}
 	
 	Rectf getRect() override {
-		double width2 = (radius * 2. + tool.diameter) / 2.;
-		double height2 = (radius * 2. + tool.diameter) / 2.;
+		double width2 = radius + diameter / 2.;
+		double height2 = width2;
 		return {
 			-width2 + center.x,
 			-height2 + center.y,
@@ -111,8 +111,8 @@ public:
 	}
 	
 	virtual String ToString() override {
-		return String(tool.type == Tool::Thread ? t_("Threading") : t_("Drilling")) +
-				"(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ") " + t_("Radius:") + " " + DblStr(radius) + ", " + t_("Count:") + " " + IntStr(count);
+		return OperationDrill::ToString() + " " + t_("Radius:") + " " + DblStr(radius) +
+		       ", " + t_("Count:") + " " + IntStr(count);
 	}
 	
 	virtual void Draw(DrawPainter& p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) override {
@@ -179,12 +179,19 @@ public:
 			int i = dlTool.GetIndex();
 			if (operation && i >= 0) {
 				operation->setTool(dlTool.GetKey(i));
+				operation->updateDiameterField(eDiameter);
+				Action();
+			}
+		};
+		eDiameter.WhenAction = [=] {
+			if (operation) {
+				operation->editDiameter(eDiameter);
 				Action();
 			}
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation && d > 0.) {
+			if (operation) {
 				operation->setDepth(d);
 				Action();
 			}
@@ -246,6 +253,8 @@ public:
 			this->operation = NULL;
 			dlTool = -1;
 			eDepth.Clear();
+			eDiameter.Clear();
+			eDiameter.Disable();
 			eCenterShiftX.Clear();
 			eCenterShiftY.Clear();
 			eRadius.Clear();
@@ -262,6 +271,7 @@ public:
 		this->operation = drRoundless;
 		dlRadius <<= drRoundless->IsShowAsDiameter() ? ODR_Diameter : ODR_Radius;
 		dlTool <<= drRoundless->getTool();
+		drRoundless->updateDiameterField(eDiameter);
 		eDepth <<= drRoundless->getDepth();
 		eCenterShiftX <<= drRoundless->getCenter().x;
 		eCenterShiftY <<= drRoundless->getCenter().y;

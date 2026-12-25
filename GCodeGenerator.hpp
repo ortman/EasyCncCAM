@@ -8,28 +8,50 @@ using namespace Upp;
 
 class GCodeGenerator {
 public:
+	static String GroupOperations(const Vector<Operation*>& operations,
+	                              VectorMap<Tool::GroupKey, Vector<Operation*>>& groups) {
+		groups.Clear();
+		for (int i = 0; i < operations.GetCount(); ++i) {
+			Operation* op = operations[i];
+			OperationDrill* drill = dynamic_cast<OperationDrill*>(op);
+			String error = drill ? drill->validate() : String(t_("Unsupported operation."));
+			if (!error.IsEmpty()) return Format("%d. %s", i + 1, error);
+
+			groups.GetAdd(op->getTool().groupingKey()).Add(op);
+		}
+		return "";
+	}
+
 	template <class T>
 	static String Generate(const Vector<Operation*> &operations) {
+		if (operations.IsEmpty()) return "";
 		String s;
 		T g;
 		s << g.Start();
 		s << g.Label(1, "Program name");
 		s << g.CoordinateSystem(1);
 		s << g.AbsolutePos();
+		s << g.IncrementalArcCenters();
 		s << g.SetFlat(GCode::XY);
 		s << g.ToolCompensationOff();
 		s << g.CiclesOff();
-		//s << G00; // ???
 		s << g.ToolLenCorrectionOff();
 		s << g.Metric();
+		s << g.FeedPerMinute();
 			
+		if (!operations[0]) return "";
+		const Tool::GroupKey key = operations[0]->getTool().groupingKey();
 		for (Operation *op : operations) {
-			if (op->getTool().isValid()) {
-				s << g.Comment(op->ToString());
-				s << op->gcode(g);
-			} else {
-				ErrorOK(Format(t_("Tool (%s) is not valid parameters!"), op->getTool().ToString()));
+			if (!op || op->getTool().groupingKey() != key) return "";
+			String path = op->gcode(g);
+			if (path.IsEmpty()) return "";
+			s << g.Comment(op->ToString());
+			if (op->getTool().type == Tool::Thread) {
+				const Tool& t = op->getTool();
+				s << g.Comment(String("M") << DblStr(op->getDiameter()) << "x" << DblStr(t.threadStep)
+				               << " D" << DblStr(t.diameter));
 			}
+			s << path;
 		}
 
 		s << g.CoolantOff();
@@ -40,27 +62,35 @@ public:
 	}
 
 	static String GenerateFileName(const Vector<Operation*> &operations) {
-		Tool tool;
+		if (operations.IsEmpty()) return "";
+		const Tool& tool = operations[0]->getTool();
+		const double diameter = operations[0]->getDiameter();
 		double depth = 0.;
 		int count = 0;
-		OperationDrill *dr;
+		bool mixedDiameter = false;
+		bool mixedPitch = false;
 		for (Operation* o : operations) {
-			if (tool.diameter == 0.) tool = o->getTool();
-			if (tool == o->getTool()) {
-				if (o->getDepth() > depth) depth = o->getDepth();
-				dr = dynamic_cast<OperationDrill*>(o);
-				if (dr) {
-					count += dr->getDrills().GetCount();
-				}
-			}
+			depth = max(depth, o->getDepth());
+			mixedDiameter |= diameter != o->getDiameter();
+			mixedPitch |= tool.threadStep != o->getTool().threadStep;
+			OperationDrill* dr = dynamic_cast<OperationDrill*>(o);
+			if (dr) count += dr->getDrills().GetCount();
 		}
-		if (count) {
-			return Format(String(tool.type == Tool::Thread ? "T" : "D") + "%0.4g`x%0.5g(%i).",
-					tool.diameter, depth, count) + Settings::fileExt;
+		String name;
+		if (tool.type == Tool::Thread) {
+			name << "M" << (mixedDiameter ? String("mix") : DblStr(diameter));
+			name << "x" << (mixedPitch ? String("mix") : DblStr(tool.threadStep));
+			name << "_D" << DblStr(tool.diameter) << "_L" << DblStr(tool.length);
+			name << "_Z" << DblStr(depth);
+		} else if (tool.type == Tool::Mill) {
+			name << "Mill" << (mixedDiameter ? String("mix") : DblStr(diameter));
+			name << "_D" << DblStr(tool.diameter) << "_L" << DblStr(tool.length);
+			name << "_Z" << DblStr(depth);
 		} else {
-			return Format(String(tool.type == Tool::Thread ? "T" : "D") + "%0.4g`x%0.5g.",
-					tool.diameter, depth) + Settings::fileExt;
+			name = Format("D%0.4g`x%0.5g", tool.diameter, depth);
 		}
+		if (count) name << "(" << count << ")";
+		return name << "." << Settings::fileExt;
 	}
 
 	static String GetSaveDirectory() {

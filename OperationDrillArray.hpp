@@ -74,24 +74,11 @@ public:
 	}
 	
 	Rectf getRect() override {
-		if (onCenter) {
-			double width2 = (size.cx + tool.diameter) / 2.;
-			double height2 = (size.cy + tool.diameter) / 2.;
-			return {
-				-width2 + center.x,
-				-height2 + center.y,
-				width2 + center.x,
-				height2 + center.y
-			};
-		} else {
-			double toolRadius = tool.diameter / 2.;
-			return {
-				center.x - toolRadius,
-				center.y - toolRadius,
-				center.x + toolRadius + size.cx,
-				center.y + toolRadius + size.cy
-			};
-		}
+		double width = count.cx > 1 ? size.cx : 0.;
+		double height = count.cy > 1 ? size.cy : 0.;
+		double x = center.x - (onCenter ? width / 2. : 0.);
+		double y = center.y - (onCenter ? height / 2. : 0.);
+		return Rectf(x, y, x + width, y + height).Inflated(diameter / 2.);
 	}
 	
 	Size getCount() {return count;}
@@ -134,8 +121,7 @@ public:
 	}
 	
 	virtual String ToString() override {
-		return String(tool.type == Tool::Thread ? t_("Threading") : t_("Drilling")) +
-				"(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ") " + t_("Array:") + " " + count.ToString();
+		return OperationDrill::ToString() + " " + t_("Array:") + " " + count.ToString();
 	}
 	
 	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) override {
@@ -157,13 +143,13 @@ public:
 					yBottom = center.y;
 				}
 				if (tool.type != Tool::Thread) {
-					DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, DblStr(size.cx), tool.diameter / 2. + 10. / scale);
+					DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, DblStr(size.cx), diameter / 2. + 10. / scale);
 				}
 			} else {
 				xRight = center.x;
 			}
 			if (count.cy > 1 && tool.type != Tool::Thread) {
-				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, DblStr(size.cy), tool.diameter / 2. + 10. / scale);
+				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, DblStr(size.cy), diameter / 2. + 10. / scale);
 			}
 		}
 	}
@@ -173,6 +159,21 @@ public:
 class OperationArrayTab : public WithOperationArray<Ctrl> {
 private:
 	OperationDrillArray *operation = NULL;
+
+	void updateSizeFields() {
+		Size count = operation->getCount();
+		Sizef size = operation->getSize();
+		dlWidthType.Enable(count.cx > 1);
+		eWidth.Enable(count.cx > 1);
+		dlHeightType.Enable(count.cy > 1);
+		eHeight.Enable(count.cy > 1);
+		if (count.cx > 1 && operation->getWidthType() == OperationDrillArray::LenBetween)
+			size.cx /= count.cx - 1;
+		if (count.cy > 1 && operation->getHeightType() == OperationDrillArray::LenBetween)
+			size.cy /= count.cy - 1;
+		eWidth <<= size.cx;
+		eHeight <<= size.cy;
+	}
 	
 public:
 	Event<> WhenPushToolEditor;
@@ -186,12 +187,19 @@ public:
 			int i = dlTool.GetIndex();
 			if (operation && i >= 0) {
 				operation->setTool(dlTool.GetKey(i));
+				operation->updateDiameterField(eDiameter);
+				Action();
+			}
+		};
+		eDiameter.WhenAction = [=] {
+			if (operation) {
+				operation->editDiameter(eDiameter);
 				Action();
 			}
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation && d > 0.) {
+			if (operation) {
 				operation->setDepth(d);
 				Action();
 			}
@@ -216,24 +224,15 @@ public:
 		});
 		dlWidthType.WhenAction = [=] {
 			int t = dlWidthType.GetData();
-			if (operation && t > 0) {
-				OperationDrillArray::LenType type = (OperationDrillArray::LenType)t;
-				OperationDrillArray::LenType currType = operation->getWidthType();
-				if (type != currType) {
-					operation->setWidthType(type);
-					Sizef size = operation->getSize();
-					if (type == OperationDrillArray::LenAll) {
-						operation->setSize({size.cx / (operation->getCount().cx - 1), size.cy});
-					} else {
-						operation->setSize({size.cx * (operation->getCount().cx - 1), size.cy});
-					}
-				}
+			if (operation && t > 0 && operation->getCount().cx > 1) {
+				operation->setWidthType((OperationDrillArray::LenType)t);
+				updateSizeFields();
+				Action();
 			}
-			Action();
 		};
 		eWidth.WhenAction = [=] {
 			double w = eWidth;
-			if (operation && w > 0.) {
+			if (operation && operation->getCount().cx > 1 && w > 0.) {
 				Sizef size = operation->getSize();
 				if (operation->getWidthType() == OperationDrillArray::LenAll) {
 					operation->setSize({w, size.cy});
@@ -249,26 +248,17 @@ public:
 		});
 		dlHeightType.WhenAction = [=] {
 			int t = dlHeightType.GetData();
-			if (operation && t > 0) {
-				OperationDrillArray::LenType type = (OperationDrillArray::LenType)t;
-				OperationDrillArray::LenType currType = operation->getHeightType();
-				if (type != currType) {
-					operation->setHeightType(type);
-					Sizef size = operation->getSize();
-					if (type == OperationDrillArray::LenAll) {
-						operation->setSize({size.cx, size.cy / (operation->getCount().cy - 1)});
-					} else {
-						operation->setSize({size.cx, size.cy * (operation->getCount().cy - 1)});
-					}
-				}
+			if (operation && t > 0 && operation->getCount().cy > 1) {
+				operation->setHeightType((OperationDrillArray::LenType)t);
+				updateSizeFields();
+				Action();
 			}
-			Action();
 		};
 		eHeight.WhenAction = [=] {
 			double h = eHeight;
-			if (operation && h > 0.) {
+			if (operation && operation->getCount().cy > 1 && h > 0.) {
 				Sizef size = operation->getSize();
-				if (operation->getWidthType() == OperationDrillArray::LenAll) {
+				if (operation->getHeightType() == OperationDrillArray::LenAll) {
 					operation->setSize({size.cx, h});
 				} else {
 					operation->setSize({size.cx, h * (operation->getCount().cy - 1)});
@@ -281,10 +271,11 @@ public:
 			if (operation && c > 0) {
 				Size count = operation->getCount();
 				operation->setCount({c, count.cy});
-				if (operation->getWidthType() == OperationDrillArray::LenBetween && count.cx > 1 && c > 1) {
+				if (operation->getWidthType() == OperationDrillArray::LenBetween) {
 					Sizef s = operation->getSize();
-					operation->setSize({s.cx / (count.cx - 1) * (c - 1), s.cy});
+					operation->setSize({s.cx / max(1, count.cx - 1) * max(1, c - 1), s.cy});
 				}
+				updateSizeFields();
 				Action();
 			}
 		};
@@ -293,10 +284,11 @@ public:
 			if (operation && c > 0) {
 				Size count = operation->getCount();
 				operation->setCount({count.cx, c});
-				if (operation->getHeightType() == OperationDrillArray::LenBetween && count.cy > 1 && c > 1) {
+				if (operation->getHeightType() == OperationDrillArray::LenBetween) {
 					Sizef s = operation->getSize();
-					operation->setSize({s.cx, s.cy / (count.cy - 1) * (c - 1)});
+					operation->setSize({s.cx, s.cy / max(1, count.cy - 1) * max(1, c - 1)});
 				}
+				updateSizeFields();
 				Action();
 			}
 		};
@@ -312,10 +304,16 @@ public:
 			this->operation = NULL;
 			dlTool = -1;
 			eDepth.Clear();
+			eDiameter.Clear();
+			eDiameter.Disable();
 			eCenterShiftX.Clear();
 			eCenterShiftY.Clear();
 			eWidth.Clear();
 			eHeight.Clear();
+			eWidth.Disable();
+			eHeight.Disable();
+			dlWidthType.Disable();
+			dlHeightType.Disable();
 			eCountX.Clear();
 			eCountY.Clear();
 			oOnCenter <<= false;
@@ -330,16 +328,16 @@ public:
 		}
 		this->operation = drArray;
 		dlTool <<= drArray->getTool();
+		drArray->updateDiameterField(eDiameter);
 		eDepth <<= drArray->getDepth();
 		eCenterShiftX <<= drArray->getCenter().x;
 		eCenterShiftY <<= drArray->getCenter().y;
-		eWidth <<= drArray->getSize().cx;
-		eHeight <<= drArray->getSize().cy;
 		eCountX <<= drArray->getCount().cx;
 		eCountY <<= drArray->getCount().cy;
 		oOnCenter <<= drArray->isOnCenter();
 		dlWidthType <<= drArray->getWidthType();
 		dlHeightType <<= drArray->getHeightType();
+		updateSizeFields();
 		
 		return isCreateNew ? drArray : NULL;
 	}

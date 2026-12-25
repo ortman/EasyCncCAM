@@ -18,13 +18,16 @@ private:
 				default: break;
 			}
 			String toolTypeString = Tool::typeToString(tool.type, true);
-			Size toolTyleStringSize = GetTextSize(toolTypeString, StdFont());
 			Font paramsFont = StdFont();
-			paramsFont.Height((int)(paramsFont.GetHeight() * 1.6));
+			if (tool.type == Tool::Thread) {
+				toolTypeString = tool.ToString();
+			} else paramsFont.Height((int)(paramsFont.GetHeight() * 1.6));
+			Size toolTyleStringSize = GetTextSize(toolTypeString, StdFont());
 			int txtY = r.top + 30;
 			w.DrawText(r.left + (r.Width() - toolTyleStringSize.cx) / 2, txtY, toolTypeString, StdFont(), ink);
 			txtY += toolTyleStringSize.cy;
 			String toolParams = DblStr(tool.diameter) + " x " + DblStr(tool.length);
+			if (tool.type == Tool::Thread) toolParams = String("L") << DblStr(tool.length);
 			Size toolParamsSize = GetTextSize(toolParams, paramsFont);
 			w.DrawText(r.left + (r.Width() - toolParamsSize.cx) / 2, txtY, toolParams, paramsFont, ink);
 			//txtY += paramsFont.GetHeight();
@@ -77,8 +80,6 @@ public:
 				eFeedRateZ <<= selectedTool.feedRateZ;
 				eFeedRateXY <<= selectedTool.feedRateXY;
 				eFeedRateXY.Enable(dlType != Tool::Drill);
-				eThreadToolDiameter <<= selectedTool.threadToolDiameter;
-				eThreadToolDiameter.Enable(dlType == Tool::Thread);
 				eThreadStep <<= selectedTool.threadStep;
 				eThreadStep.Enable(dlType == Tool::Thread);
 			} else {
@@ -88,7 +89,6 @@ public:
 				eSpeed.Clear();
 				eFeedRateZ.Clear();
 				eFeedRateXY.Clear();
-				eThreadToolDiameter.Clear();
 				eThreadStep.Clear();
 			}
 		};
@@ -97,8 +97,8 @@ public:
 			Tool::Type t = (Tool::Type)(int)dlType.GetData();
 			if (t > 0 && i >= 0) {
 				eFeedRateXY.Enable(t != Tool::Drill);
-				eThreadToolDiameter.Enable(t == Tool::Thread);
 				eThreadStep.Enable(t == Tool::Thread);
+				if (selectedTool.type != t) selectedTool.initialHoleDiameter = 0.;
 				selectedTool.type = t;
 				clTools.Set(i , selectedTool);
 				clTools.Refresh();
@@ -107,6 +107,7 @@ public:
 		eDiameter.WhenAction = [=] {
 			int i = clTools.GetCursor();
 			if (i >= 0) {
+				if (selectedTool.diameter != (double)eDiameter) selectedTool.initialHoleDiameter = 0.;
 				selectedTool.diameter = eDiameter;
 				clTools.Set(i , selectedTool);
 				clTools.Refresh();
@@ -144,17 +145,10 @@ public:
 				clTools.Refresh();
 			}
 		};
-		eThreadToolDiameter.WhenAction = [=] {
-			int i = clTools.GetCursor();
-			if (i >= 0) {
-				selectedTool.threadToolDiameter = eThreadToolDiameter;
-				clTools.Set(i , selectedTool);
-				clTools.Refresh();
-			}
-		};
 		eThreadStep.WhenAction = [=] {
 			int i = clTools.GetCursor();
 			if (i >= 0) {
+				if (selectedTool.threadStep != (double)eThreadStep) selectedTool.initialHoleDiameter = 0.;
 				selectedTool.threadStep = eThreadStep;
 				clTools.Set(i , selectedTool);
 				clTools.Refresh();

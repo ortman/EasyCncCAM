@@ -18,16 +18,17 @@ struct Tool : ValueType<Tool, 10013, Comparable<Tool, Moveable<Tool>>> {
 	int speed;
 	int feedRateXY;
 	int feedRateZ;
-	double threadToolDiameter;
 	double threadStep;
+	// Older tool presets carried a specific thread size. Keep it as an operation default.
+	double initialHoleDiameter = 0.;
 
-	Tool() : Tool(Drill, 0., 10., 6000, 0, 0, 0., 0.) {}
+	Tool() : Tool(Drill, 0., 10., 6000, 0, 0, 0.) {}
 	Tool(Tool::Type t, double d, double l,
 			int s, int fXY, int fZ,
-			double tTD, double tS) :
+			double tS) :
 			type(t), diameter(d), length(l),
 			speed(s), feedRateXY(fXY), feedRateZ(fZ),
-			threadToolDiameter(tTD), threadStep(tS) {
+			threadStep(tS) {
 	}
 	Tool(const Value& v) {
 		*this = v.Get<Tool>();
@@ -36,8 +37,17 @@ struct Tool : ValueType<Tool, 10013, Comparable<Tool, Moveable<Tool>>> {
 	operator Value() const {
 		return RichValue<Tool>(*this);
 	}
-	
-	int Compare(const Tool& o) const { return CombineCompare((int)type, (int)o.type)(diameter, o.diameter)(length, o.length); }
+
+	int Compare(const Tool& o) const {
+		return CombineCompare((int)type, (int)o.type)(diameter, o.diameter)(length, o.length)
+			(threadStep, o.threadStep)(initialHoleDiameter, o.initialHoleDiameter)
+			(speed, o.speed)(feedRateXY, o.feedRateXY)(feedRateZ, o.feedRateZ);
+	}
+
+	using GroupKey = Tuple<int, double, double>;
+	GroupKey groupingKey() const {
+		return GroupKey((int)type, diameter, length);
+	}
 	
 	void Serialize(Stream& s) {
 		int t = type;
@@ -45,12 +55,20 @@ struct Tool : ValueType<Tool, 10013, Comparable<Tool, Moveable<Tool>>> {
 	}
 	
 	String ToString() const {
-		return typeToString(type, true) + " " + DblStr(diameter) + "x" + DblStr(length);
+		if (type == Thread) {
+			String label = String("Ø") << DblStr(diameter) << " P" << DblStr(threadStep);
+			if (initialHoleDiameter > 0.) label << " M" << DblStr(initialHoleDiameter);
+			return label;
+		}
+		return typeToString(type, true) + " " + DblStr(diameter);
 	}
 	
-	hash_t GetHashValue() const { return CombineHash((int)(type), diameter, length); }
+	hash_t GetHashValue() const {
+		return CombineHash((int)type, diameter, length) << threadStep << initialHoleDiameter
+			<< speed << feedRateXY << feedRateZ;
+	}
 	
-	Tool(const Nuller&){ diameter = Null; }
+	Tool(const Nuller&) : Tool() { diameter = Null; }
 	bool IsNullInstance() const { return IsNull(diameter); }
 	
 	static String typeToString(Type type, bool localize = false) {
@@ -84,9 +102,10 @@ struct Tool : ValueType<Tool, 10013, Comparable<Tool, Moveable<Tool>>> {
 				("speed", speed)
 				("feedrateXY", feedRateXY)
 				("feedrateZ", feedRateZ)
-				("threadToolDiameter", threadToolDiameter)
 				("threadStep", threadStep)
 			;
+			if (type == Thread && initialHoleDiameter > 0.)
+				json("initialHoleDiameter", initialHoleDiameter);
 		} else {
 			Value v = json.Get();
 			if (!v.IsNull()) {
@@ -96,38 +115,34 @@ struct Tool : ValueType<Tool, 10013, Comparable<Tool, Moveable<Tool>>> {
 				speed = v["speed"];
 				feedRateXY = v["feedrateXY"];
 				feedRateZ = v["feedrateZ"];
-				threadToolDiameter = v["threadToolDiameter"];
-				threadStep = v["threadStep"];
+				initialHoleDiameter = 0.;
+				if (type == Thread) {
+					Value oldCutter = v["toolDiameter"];
+					if (oldCutter.IsNull()) oldCutter = v["threadToolDiameter"];
+					if (!oldCutter.IsNull()) {
+						initialHoleDiameter = diameter;
+						diameter = oldCutter;
+					} else {
+						initialHoleDiameter = Nvl((double)v["initialHoleDiameter"], 0.);
+					}
+				}
+				threadStep = Nvl((double)v["threadStep"], 0.);
 			}
 		}
-	}
-	
-	Tool& operator=(const Tool &t) {
-		if (this != &t) {
-			type = t.type;
-			diameter = t.diameter;
-			length = t.length;
-			speed = t.speed;
-			feedRateXY = t.feedRateXY;
-			feedRateZ = t.feedRateZ;
-			threadToolDiameter = t.threadToolDiameter;
-			threadStep = t.threadStep;
-		}
-		return *this;
 	}
 	
 	int PolyCompare(const Value& v) const {
 		return Compare(v);
 	}
 	
-	bool isValid() {
+	bool isValid() const {
 		if (type != Drill && type != Mill && type != Thread) return false;
-		if (diameter <= 0.) return false;
-		if (length <= 0.1) return false;
+		if (!IsFin(diameter) || diameter <= 0.) return false;
+		if (!IsFin(length) || length <= 0.1) return false;
 		if (speed < 1) return false;
-		if (feedRateXY < 0 || (type == Drill && feedRateXY != 0)) return false;
+		if (type == Drill ? feedRateXY != 0 : feedRateXY <= 0) return false;
 		if (feedRateZ <= 0) return false;
-		if (type == Thread && (threadToolDiameter <= 0. || threadStep <= 0.)) return false;
+		if (type == Thread && (!IsFin(threadStep) || threadStep <= 0.)) return false;
 		return true;
 	}
 	

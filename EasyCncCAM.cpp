@@ -81,7 +81,10 @@ EasyCncCAM::EasyCncCAM() {
 		if (currentOperation != NULL) {
 			o->setTool(currentOperation->getTool());
 			OperationDrill* od = dynamic_cast<OperationDrill*>(currentOperation);
-			if (od != NULL) o->setDepth(od->getDepth());
+			if (od != NULL) {
+				o->setDepth(od->getDepth());
+				o->setDiameter(od->getDiameter());
+			}
 		} else if (Settings::tools.GetCount() > 0) {
 			o->setTool(Settings::tools[0]);
 		}
@@ -193,16 +196,22 @@ EasyCncCAM::EasyCncCAM() {
 		String dir = GCodeGenerator::GetSaveDirectory();
 		if (!dir.IsEmpty()) sel.ActiveDir(dir);
 		
-		VectorMap<Tool, Vector<Operation*>> grOperations;
-		for (Operation* o : operations) {
-			grOperations.GetAdd(o->getTool()).Add(o);
+		VectorMap<Tool::GroupKey, Vector<Operation*>> grOperations;
+		String error = GCodeGenerator::GroupOperations(operations, grOperations);
+		if (!error.IsEmpty()) {
+			ErrorOK(error);
+			return;
 		}
 		for (const Vector<Operation*>& toolOperations : grOperations.GetValues()) {
+			String out = GCodeGenerator::Generate<GCodeMach3>(toolOperations);
+			if (out.IsEmpty()) {
+				ErrorOK(t_("Failed to generate G-code."));
+				return;
+			}
 			sel.Set(GCodeGenerator::GenerateFileName(toolOperations));
 			if (sel.ExecuteSaveAs() && !sel.Get().IsEmpty()) {
 				FileOut f;
 				if (f.Open(~sel)) {
-					String out = GCodeGenerator::Generate<GCodeMach3>(toolOperations);
 					f.Put(out);
 					f.Close();
 				} else {

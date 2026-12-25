@@ -3,10 +3,14 @@
 
 #include "GCode.h"
 
-#define DblStrMach3(d) FormatDouble(d, 3, FD_POINT | FD_FIX)
-
 class GCodeMach3 : public GCode {
 private:
+	bool toolSelected = false;
+	int precision = 3;
+	String DblStrMach3(double d) const {
+		return FormatDouble(d, precision, FD_POINT | FD_FIX);
+	}
+
 	double lastX = NAN;
 	double lastY = NAN;
 	double lastZ = NAN;
@@ -17,6 +21,9 @@ private:
 
 public:
 	inline const String Start() {
+		toolSelected = false;
+		lastX = lastY = lastZ = lastF = NAN;
+		lastCooland = NONE;
 		lastCMD = NONE;
 		return "%\n";
 	}
@@ -114,7 +121,8 @@ public:
 		return sb.Mid(1) << "\n";
 	}
 	
-	inline const String Move3(double x = NAN, double y = NAN, double i = NAN, double j = NAN, double z = NAN) {
+	inline const String Move3(double x = NAN, double y = NAN, double i = NAN, double j = NAN,
+	                          double z = NAN, double f = NAN) {
 		String sb;
 		if (lastCMD != G3) sb << " G03";
 		if (!IsNaN(x) && lastX != x) {
@@ -134,6 +142,10 @@ public:
 		if (!IsNaN(z) && lastZ != z) {
 			sb << " Z" << DblStrMach3(z);
 			lastZ = z;
+		}
+		if (!IsNaN(f) && lastF != f) {
+			sb << " F" << DblStrMach3(f);
+			lastF = f;
 		}
 		if (sb.GetLength() == 0) return "";
 		lastCMD = G3;
@@ -190,6 +202,16 @@ public:
 		return CMD_STR_END(G90);
 	}
 	
+	inline const String IncrementalArcCenters() {
+		lastCMD = NONE;
+		return "G91.1\n";
+	}
+
+	inline const String FeedPerMinute() {
+		lastCMD = NONE;
+		return "G94\n";
+	}
+
 	inline const String IncrementPos() {
 		lastCMD = G91;
 		return CMD_STR_END(G91);
@@ -225,6 +247,11 @@ public:
 	}
 	
 	inline const String SetTool(Tool& t) {
+		precision = t.type == Tool::Drill ? 3 : 6;
+		if (toolSelected) return "";
+		toolSelected = true;
+		lastCMD = T;
+		lastF = NAN;
 		return "T1 M6\n";
 	}
 

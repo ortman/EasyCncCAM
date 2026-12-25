@@ -1,7 +1,17 @@
 #ifndef _OPERATION_HPP_
 #define _OPERATION_HPP_
 
-#include <Core/Core.h>
+#include <CtrlLib/CtrlLib.h>
+#include <initializer_list>
+
+class OperationDiameterEdit : public Upp::EditDoubleSpin {
+public:
+	void LostFocus() override {
+		Upp::EditDoubleSpin::LostFocus();
+		const Upp::Value value = GetData();
+		if (value.IsError() || Upp::IsNull(value)) WhenAction();
+	}
+};
 
 #define LAYOUTFILE <EasyCncCAM/OperationTab.lay>
 #include <CtrlCore/lay.h>
@@ -14,8 +24,65 @@ using namespace Upp;
 class Operation : public Moveable<Operation> {
 protected:
 	Tool tool;
+	double diameter = 0.;
 	double depth = Null;
 	double safeToolH = -5.;
+
+	static double standardThreadDiameter(double cutter, double pitch) {
+		// ISO 261:1998, table 2. General-purpose metric sizes, excluding special cases.
+		static const struct {
+			double pitch;
+			std::initializer_list<double> sizes;
+		} threads[] = {
+			{0.2,  {1, 1.1, 1.2, 1.4, 1.6, 1.8}},
+			{0.25, {1, 1.1, 1.2, 2, 2.2}},
+			{0.3,  {1.4}},
+			{0.35, {1.6, 1.8, 2.5, 3, 3.5}},
+			{0.4,  {2}},
+			{0.45, {2.2, 2.5}},
+			{0.5,  {3, 4, 4.5, 5, 5.5, 6}},
+			{0.6,  {3.5}},
+			{0.7,  {4}},
+			{0.75, {4.5, 5.5, 6, 7, 8, 9, 10, 11, 12}},
+			{0.8,  {5}},
+			{1,    {6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 22, 24, 25, 27, 28, 30, 32, 33}},
+			{1.25, {8, 9, 10, 11, 12}},
+			{1.5,  {10, 11, 12, 14, 15, 16, 17, 18, 20, 22, 24, 25, 26, 27, 28, 30, 32, 33,
+			        36, 38, 39, 40, 42, 45, 48, 50, 52, 55, 56, 58, 60, 62, 64, 65, 68, 70, 72, 75, 76, 82}},
+			{1.75, {12}},
+			{2,    {14, 15, 16, 18, 20, 22, 24, 25, 27, 28, 30, 32, 33, 36, 38, 39, 40, 42,
+			        45, 48, 50, 52, 55, 56, 58, 60, 62, 64, 65, 68, 70, 72, 75, 76, 78, 80, 82,
+			        85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 160}},
+			{2.5,  {18, 20, 22}},
+			{3,    {24, 27, 28, 30, 32, 33, 36, 38, 39, 40, 42, 45, 48, 50, 52, 55, 56, 58,
+			        60, 62, 64, 65, 68, 70, 72, 75, 76, 78, 80, 82, 85, 90, 95, 100, 105, 110,
+			        115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185,
+			        190, 195, 200, 205, 210, 215, 220, 225, 230, 240, 245, 250}},
+			{3.5,  {30, 32, 33}},
+			{4,    {36, 38, 39, 45, 48, 50, 55, 56, 58, 60, 62, 64, 65, 68, 70, 72, 75, 76,
+			        78, 80, 82, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145,
+			        150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220,
+			        225, 230, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 300}},
+			{4.5,  {40, 42, 45}},
+			{5,    {48, 50, 52}},
+			{5.5,  {55, 56, 58}},
+			{6,    {60, 62, 64, 65, 68, 70, 72, 75, 76, 82, 85, 90, 95, 100, 105, 110, 115,
+			        120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190,
+			        195, 200, 205, 210, 215, 220, 225, 230, 240, 245, 250, 255, 260, 265, 270,
+			        275, 280, 285, 290, 295, 300}},
+			{8,    {120, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195,
+			        200, 210, 220, 230, 250, 260, 280, 290, 300}}
+		};
+		if (!IsFin(cutter) || cutter <= 0. || !IsFin(pitch)) return 0.;
+		for (const auto& thread : threads) {
+			if (abs(thread.pitch - pitch) > 1e-8) continue;
+			for (double size : thread.sizes) {
+				if (cutter <= 0.7 * size + 1e-9) return size;
+			}
+			break;
+		}
+		return 0.;
+	}
 	
 	void DrawText(DrawPainter &p, double scale, double x, double y, double angle, const String& str, const Font& font, const Color& color) {
 		p.Begin();
@@ -121,8 +188,31 @@ public:
 		return tool;
 	}
 	void setTool(const Tool& tool) {
+		if (this->tool == tool) return;
 		this->tool = tool;
+		diameter = tool.diameter;
+		if (tool.type == Tool::Mill) diameter = 1.5 * tool.diameter;
+		if (tool.type == Tool::Thread) {
+			diameter = tool.initialHoleDiameter > 0. ? tool.initialHoleDiameter
+			                                      : standardThreadDiameter(tool.diameter, tool.threadStep);
+		}
 		calculate();
+	}
+	double getDiameter() const { return diameter; }
+	void setDiameter(double d) {
+		if (tool.type == Tool::Drill) return;
+		if (tool.type == Tool::Mill && (!IsFin(d) || d <= tool.diameter)) return;
+		diameter = IsFin(d) && d > 0. ? d : 0.;
+	}
+	void updateDiameterField(EditDoubleSpin& field) const {
+		field.Enable(tool.type != Tool::Drill);
+		field.Min(tool.type == Tool::Mill ? tool.diameter + 0.000001 : 0.);
+		field <<= diameter > 0. ? diameter : double(Null);
+	}
+	void editDiameter(EditDoubleSpin& field) {
+		Value value = field.GetData();
+		if (!value.IsError()) setDiameter(value);
+		if (tool.type == Tool::Mill && !field.HasFocus()) field <<= diameter;
 	}
 	double getDepth() {return depth;}
 	void setDepth(double d) {depth = d;}

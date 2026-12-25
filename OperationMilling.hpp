@@ -17,12 +17,13 @@ public:
 	OperationMilling(Operation *operation) {
 		OperationDrill *dr = dynamic_cast<OperationDrill*>(operation);
 		if (dr) {
-			tool = dr->getTool();
+			setTool(dr->getTool());
+			setDiameter(dr->getDiameter());
 			depth = dr->getDepth();
 		}
 	}
 	OperationMilling(Tool &tool, double depth) {
-		this->tool = tool;
+		setTool(tool);
 		this->depth = depth;
 	}
 	
@@ -34,7 +35,7 @@ public:
 	}
 
 	virtual String ToString() {
-		return String(t_("Milling")) + "(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ")";
+		return String(t_("Milling")) + "(" + DblStr(diameter) + " x " + DblStr(depth) + ")";
 	}
 	virtual const String gcode(GCode &g) {
 		return "";
@@ -56,6 +57,13 @@ public:
 			int i = dlTool.GetIndex();
 			if (operation && i >= 0) {
 				operation->setTool(dlTool.GetKey(i));
+				operation->updateDiameterField(eDiameter);
+				Action();
+			}
+		};
+		eDiameter.WhenAction = [=] {
+			if (operation) {
+				operation->editDiameter(eDiameter);
 				Action();
 			}
 		};
@@ -72,6 +80,8 @@ public:
 			this->operation = NULL;
 			dlTool = -1;
 			eDepth.Clear();
+			eDiameter.Clear();
+			eDiameter.Disable();
 			return NULL;
 		}
 		OperationMilling *milling = dynamic_cast<OperationMilling*>(operation);
@@ -81,6 +91,7 @@ public:
 		}
 		this->operation = milling;
 		dlTool <<= milling->getTool();
+		milling->updateDiameterField(eDiameter);
 		eDepth <<= milling->getDepth();
 		return isCreateNew ? milling : NULL;
 	}
