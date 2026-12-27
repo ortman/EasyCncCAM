@@ -18,7 +18,6 @@ private:
 	Vector<Operation*>* operations = NULL;
 	Operation* const* currentOp = NULL;
 	bool isDrawCoordinates = true;
-	bool isDrawDrillCenter = false;
 	bool isDrawMeasure = true;
 	Rectf viewRect = {-50., -50., 50., 50.};
 	Point startDrag = {-1, -1};
@@ -54,12 +53,6 @@ public:
 		Refresh();
 	}
 	
-	bool GetDrawDrillCenter() { return isDrawDrillCenter; }
-	void SetDrawDrillCenter(bool isDraw = true) {
-		isDrawDrillCenter = isDraw;
-		Refresh();
-	}
-	
 	bool GetDrawMeasure() { return isDrawMeasure; }
 	void SetDrawMeasure(bool isDraw = true) {
 		isDrawMeasure = isDraw;
@@ -82,7 +75,7 @@ public:
 				if (o != NULL) {
 					od = dynamic_cast<OperationDrill*>(o);
 					if (od != NULL) {
-						od->Draw(p, viewRect, scale, isDrawMeasure, isDrawDrillCenter, false);
+						od->Draw(p, viewRect, scale, isDrawMeasure, false);
 					} else {
 						o->Draw(p, viewRect, scale, isDrawMeasure);
 					}
@@ -91,7 +84,7 @@ public:
 			if (currentOp != NULL && *currentOp != NULL) {
 				od = dynamic_cast<OperationDrill*>(*currentOp);
 				if (od != NULL) {
-					od->Draw(p, viewRect, scale, isDrawMeasure, isDrawDrillCenter, true);
+					od->Draw(p, viewRect, scale, isDrawMeasure, true);
 				} else {
 					(*currentOp)->Draw(p, viewRect, scale, isDrawMeasure);
 				}
