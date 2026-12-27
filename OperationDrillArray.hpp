@@ -124,8 +124,8 @@ public:
 		return OperationDrill::ToString() + " " + t_("Array:") + " " + count.ToString();
 	}
 	
-	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) override {
-		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isDrawDrillCenter, isCurrent);
+	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isCurrent = false) override {
+		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isCurrent);
 		if (isMeasurers) {
 			double xLeft = center.x - (onCenter ? size.cx / 2. : 0.);
 			double xRight = xLeft + size.cx;

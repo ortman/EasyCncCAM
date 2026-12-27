@@ -115,8 +115,8 @@ public:
 		       ", " + t_("Count:") + " " + IntStr(count);
 	}
 	
-	virtual void Draw(DrawPainter& p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) override {
-		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isDrawDrillCenter, isCurrent);
+	virtual void Draw(DrawPainter& p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isCurrent = false) override {
+		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isCurrent);
 		if (isMeasurers) {
 			if (sector > 0. && sector < 360.) {
 				double radiusArc = radius / 2.;

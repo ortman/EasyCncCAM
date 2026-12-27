@@ -10,7 +10,6 @@ EasyCncCAM::EasyCncCAM() {
 	sel.Type("All files (*.*)", "*.*");
 	
 	bShowCoordinates.SetImage(ResourceImage::Coordinates());
-	bShowDrillCenters.SetImage(ResourceImage::DrillCenters());
 	bShowAll.SetImage(ResourceImage::ShowAll());
 	bShowMeasure.SetImage(ResourceImage::Measure());
 	
@@ -19,11 +18,6 @@ EasyCncCAM::EasyCncCAM() {
 			bool enabled = !viewer.GetDrawCoordinates();
 			viewer.SetDrawCoordinates(enabled);
 			bShowCoordinates.SetStyle(enabled ? Button::StyleOk() : Button::StyleNormal());
-	};
-	bShowDrillCenters.WhenPush = [=] {
-			bool enabled = !viewer.GetDrawDrillCenter();
-			viewer.SetDrawDrillCenter(enabled);
-			bShowDrillCenters.SetStyle(enabled ? Button::StyleOk() : Button::StyleNormal());
 	};
 	bShowMeasure.WhenPush = [=] {
 			bool enabled = !viewer.GetDrawMeasure();
@@ -51,11 +45,6 @@ EasyCncCAM::EasyCncCAM() {
 				viewer.SetDrawCoordinates(enabled);
 				bShowCoordinates.SetStyle(enabled ? Button::StyleOk() : Button::StyleNormal());
 			}).Check(viewer.GetDrawCoordinates());
-			bar.Add(t_("Show drill centers"), [=] {
-				bool enabled = !viewer.GetDrawDrillCenter();
-				viewer.SetDrawDrillCenter(enabled);
-				bShowDrillCenters.SetStyle(enabled ? Button::StyleOk() : Button::StyleNormal());
-			}).Check(viewer.GetDrawDrillCenter());
 			bar.Add(t_("Show measurers"), [=] {
 				bool enabled = !viewer.GetDrawMeasure();
 				viewer.SetDrawMeasure(enabled);
@@ -221,7 +210,6 @@ EasyCncCAM::EasyCncCAM() {
 		}
 	};
 	bShowCoordinates.SetStyle(viewer.GetDrawCoordinates() ? Button::StyleOk() : Button::StyleNormal());
-	bShowDrillCenters.SetStyle(viewer.GetDrawDrillCenter() ? Button::StyleOk() : Button::StyleNormal());
 	bShowMeasure.SetStyle(viewer.GetDrawMeasure() ? Button::StyleOk() : Button::StyleNormal());
 	
 	viewer.showAllView();

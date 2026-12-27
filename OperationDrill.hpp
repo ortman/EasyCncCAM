@@ -81,7 +81,7 @@ protected:
 	}
 	
 public:
-	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isDrawDrillCenter = false, bool isCurrent = false) {
+	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isCurrent = false) {
 		if (diameter <= 0.) return;
 		const double holeRadius = diameter / 2.;
 		if (tool.type == Tool::Thread) {
@@ -99,19 +99,31 @@ public:
 			}
 			p.Stroke(Settings::drillLineWidth / scale, isCurrent ? Green : Settings::drillColor);
 		}
-		if (isDrawDrillCenter && tool.type != Tool::Thread) {
-			double lineLen2 = holeRadius + 5. / scale;
-			for (const Pointf& pd : drills) {
-				p.Move(pd.x, pd.y - lineLen2); p.Line(pd.x, pd.y + lineLen2);
-				p.Move(pd.x - lineLen2, pd.y); p.Line(pd.x + lineLen2, pd.y);
-			}
-			p.Stroke(Settings::measurersLineWidth / scale, Settings::drillCenterColor);
-		}
 		if (isMeasurers && drills.GetCount() > 0) {
 			const Pointf &d = drills[0];
 			DrawMeasureDiameter(p, scale, d.x, d.y, diameter,
 					(String(tool.type == Tool::Thread ? "M" : "Ø") + DblStr(diameter)),
 					tool.type == Tool::Thread ? -30. : 45.);
+			if (center.x != 0.) {
+				if (center.x > 0.)
+					DrawMeasureLine(p, scale, 0., 0., center.x, 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+				else
+					DrawMeasureLine(p, scale, center.x, 0., 0., 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+				if (center.y != 0.) {
+					p.Move(center.x, 0.); p.Line(center.x, center.y);
+					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
+				}
+			}
+			if (center.y != 0.) {
+				if (center.y > 0.)
+					DrawMeasureLine(p, scale, 0., center.y, 0., 0.,DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+				else
+					DrawMeasureLine(p, scale, 0., 0., 0., center.y, DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+				if (center.x != 0.) {
+					p.Move(0., center.y); p.Line(center.x, center.y);
+					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
+				}
+			}
 		}
 	}
 	
