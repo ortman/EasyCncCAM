@@ -10,7 +10,7 @@ enum ODR_RD {
 
 class OperationDrillRoundless : public OperationDrill {
 private:
-	double diameter = 30.;
+	double diameterArray = 30.;
 	int count = 6;
 	double startAngle = 0.;
 	double sector = 360.;
@@ -25,8 +25,8 @@ private:
 		}
 		for (int i=0; i<count; ++i) {
 			drills.Add({
-				center.x + diameter / 2. * cos(startAngle * M_PI / 180. + shiftAngle * i),
-				center.y + diameter / 2. * sin(startAngle * M_PI / 180. + shiftAngle * i)
+				center.x + diameterArray / 2. * cos(startAngle * M_PI / 180. + shiftAngle * i),
+				center.y + diameterArray / 2. * sin(startAngle * M_PI / 180. + shiftAngle * i)
 			});
 		}
 	}
@@ -40,16 +40,16 @@ public:
 		calculate();
 	}
 	
-	OperationDrillRoundless(Pointf center, double diameter, int count, double startAngle, double sector) {
-		setRoundless(center, diameter, count, startAngle, sector);
+	OperationDrillRoundless(Pointf center, double diameterArray, int count, double startAngle, double sector) {
+		setRoundless(center, diameterArray, count, startAngle, sector);
 	}
 	
-	double getDiameter() {
-		return diameter;
+	double getDiameterArray() {
+		return diameterArray;
 	}
 	
-	void setDiameter(const double d) {
-		diameter = d;
+	void setDiameterArray(const double d) {
+		diameterArray = d;
 		calculate();
 	}
 	
@@ -80,10 +80,10 @@ public:
 		calculate();
 	}
 	
-	void setRoundless(Pointf center, double diameter, int count, double startAngle, double sector) {
-		if (diameter <= 0. || count <= 0) return;
+	void setRoundless(Pointf center, double diameterArray, int count, double startAngle, double sector) {
+		if (diameterArray <= 0. || count <= 0) return;
 		this->center = center;
-		this->diameter = diameter;
+		this->diameterArray = diameterArray;
 		this->count = count;
 		this->startAngle = startAngle;
 		this->sector = sector;
@@ -91,7 +91,7 @@ public:
 	}
 	
 	Rectf getRect() override {
-		double width2 = (diameter + tool.diameter) / 2.;
+		double width2 = (diameterArray + tool.diameter) / 2.;
 		double height2 = width2;
 		return {
 			-width2 + center.x,
@@ -102,7 +102,7 @@ public:
 	}
 	
 	virtual String ToString() override {
-		return OperationDrill::ToString() + " " + t_("Diameter:") + " " + MesureValString(diameter) +
+		return OperationDrill::ToString() + " " + t_("Diameter:") + " " + MesureValString(diameterArray) +
 		       ", " + t_("Count:") + " " + IntStr(count);
 	}
 	
@@ -110,13 +110,13 @@ public:
 		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isCurrent);
 		if (isMeasurers) {
 			if (sector > 0. && sector < 360.) {
-				double radiusArc = diameter / 4.;
+				double radiusArc = diameterArray / 4.;
 				p.Move(center);
 				p.Line(
-					center.x + diameter / 2. * cos(startAngle * M_PI / 180.),
-					center.y - diameter / 2. * sin(-startAngle * M_PI / 180.)
+					center.x + diameterArray / 2. * cos(startAngle * M_PI / 180.),
+					center.y - diameterArray / 2. * sin(-startAngle * M_PI / 180.)
 				);
-				p.Arc(center, diameter / 2., startAngle * M_PI / 180., (sector) * M_PI / 180.);
+				p.Arc(center, diameterArray / 2., startAngle * M_PI / 180., (sector) * M_PI / 180.);
 				p.Line(center);
 				p.Move(
 					center.x + radiusArc * cos(startAngle * M_PI / 180.),
@@ -126,8 +126,8 @@ public:
 				p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
 				DrawMeasureRadius(p, scale,
 					center.x, center.y,
-					diameter / 2.,
-					"Ø" + MesureValString(diameter),
+					diameterArray / 2.,
+					"Ø" + MesureValString(diameterArray),
 					startAngle + sector / 2.
 				);
 				String textAngle = MesureValString(sector) + "°";
@@ -137,9 +137,9 @@ public:
 				         (center.y - (radiusArc + 20./scale) * sin((-sector/2. - startAngle) * M_PI/180.)) + textAngleSz.cy/2./scale,
 				         0., textAngle, Settings::measurersFont, Settings::measurersColor);
 			} else {
-				p.Circle(center.x, center.y, diameter / 2.);
+				p.Circle(center.x, center.y, diameterArray / 2.);
 				p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
-				DrawMeasureDiameter(p, scale, center.x, center.y, diameter, "Ø" + MesureValString(diameter));
+				DrawMeasureDiameter(p, scale, center.x, center.y, diameterArray, "Ø" + MesureValString(diameterArray));
 			}
 		}
 	}
@@ -198,7 +198,7 @@ public:
 		eDiameterArray.WhenAction = [=] {
 			double d = eDiameterArray;
 			if (operation && IsFin(d) && d > 0.) {
-				operation->setDiameter(d);
+				operation->setDiameterArray(d);
 				Action();
 			}
 		};
@@ -247,11 +247,11 @@ public:
 		}
 		this->operation = drRoundless;
 		dlTool <<= drRoundless->getTool();
-		drRoundless->updateDiameterField(eDiameterArray);
+		drRoundless->updateDiameterField(eDiameter);
 		eDepth <<= drRoundless->getDepth();
 		eCenterShiftX <<= drRoundless->getCenter().x;
 		eCenterShiftY <<= drRoundless->getCenter().y;
-		eDiameter <<= drRoundless->getDiameter();
+		eDiameterArray <<= drRoundless->getDiameterArray();
 		eCount <<= drRoundless->getCount();
 		eStartAngle <<= drRoundless->getStartAngle();
 		eSector <<= drRoundless->getSector();
