@@ -146,13 +146,13 @@ public:
 
 };
 
-class OperationRoundlessTab : public WithOperationRoudless<ParentCtrl> {
+class OperationRoundlessPanel : public WithOperationRoudless<ParentCtrl> {
 private:
 	OperationDrillRoundless *operation = NULL;
 	
 public:
 	Event<> WhenPushToolEditor;
-	OperationRoundlessTab() {
+	OperationRoundlessPanel() {
 		CtrlLayout(*this);
 		updateToolList();;
 		bToolEditor.WhenPush = [=] {
@@ -225,9 +225,9 @@ public:
 		};
 	}
 	
-	OperationDrillRoundless* setOperation(Operation *operation) {
-		if (operation == NULL) {
-			this->operation = NULL;
+	void setOperation(OperationDrillRoundless* drRoundless) {
+		operation = drRoundless;
+		if (!operation) {
 			dlTool = -1;
 			eDepth.Clear();
 			eDiameter.Clear();
@@ -238,14 +238,8 @@ public:
 			eCount.Clear();
 			eStartAngle.Clear();
 			eSector.Clear();
-			return NULL;
+			return;
 		}
-		OperationDrillRoundless *drRoundless = dynamic_cast<OperationDrillRoundless*>(operation);
-		bool isCreateNew = (drRoundless == NULL);
-		if (isCreateNew) {
-			drRoundless = new OperationDrillRoundless(operation);
-		}
-		this->operation = drRoundless;
 		dlTool <<= drRoundless->getTool();
 		drRoundless->updateDiameterField(eDiameter);
 		eDepth <<= drRoundless->getDepth();
@@ -255,8 +249,6 @@ public:
 		eCount <<= drRoundless->getCount();
 		eStartAngle <<= drRoundless->getStartAngle();
 		eSector <<= drRoundless->getSector();
-		
-		return isCreateNew ? drRoundless : NULL;
 	}
 	
 	void updateToolList() {

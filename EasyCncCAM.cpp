@@ -62,41 +62,15 @@ EasyCncCAM::EasyCncCAM() {
 		viewer.showAllView();
 	};
 	
-	bRemoveOperation.Disable();
-	bAddOperation.WhenPush = [=] {
-		OperationDrill *o = new OperationDrillArray();
-		if (currentOperation != NULL) {
-			o->setTool(currentOperation->getTool());
-			OperationDrill* od = dynamic_cast<OperationDrill*>(currentOperation);
-			if (od != NULL) {
-				o->setDepth(od->getDepth());
-				o->setDiameter(od->getDiameter());
-			}
-		} else if (Settings::tools.GetCount() > 0) {
-			o->setTool(Settings::tools[0]);
-		}
-		operations.Add(o);
-		clOperations.Add((int64)o);
-		clOperations.SetCursor(clOperations.GetCount()-1);
-		viewer.updateOperationView();
-	};
-	
+	operationSettings.Add(arrayPanel.SizePos());
+	operationSettings.Add(roundlessPanel.SizePos());
+	bAddArray.WhenPush = [=] { addOperation(new OperationDrillArray()); };
+	bAddRoundless.WhenPush = [=] { addOperation(new OperationDrillRoundless()); };
+
 	clOperations.WhenSel = [=] {
 		int i = clOperations.GetCursor();
-		bRemoveOperation.Enable(i>=0);
-		if (i >= 0) {
-			currentOperation = operations[i];
-			OperationDrillArray *drArray = dynamic_cast<OperationDrillArray*>(currentOperation);
-			int tab = 0;
-			if (drArray == NULL) {
-				OperationDrillRoundless *drRoundless = dynamic_cast<OperationDrillRoundless*>(currentOperation);
-				tab = (drRoundless != NULL) ? 1 : 2;
-			}
-			if (tOperationSettings.Get() != tab) {
-				tOperationSettings.Set(tab);
-			}
-			updateOperationTab();
-		}
+		currentOperation = i >= 0 ? operations[i] : nullptr;
+		updateOperationPanel();
 	};
 	
 	clOperations.WhenLeftDouble = [=] {
@@ -107,42 +81,23 @@ EasyCncCAM::EasyCncCAM() {
 	};
 
 	clOperations.WhenRemove = [=] {
-		int idx = FindOperation(currentOperation);
-		if (idx >= 0) {
-			operations.Remove(idx);
-			delete currentOperation;
-			currentOperation = NULL;
-		}
-		if (operations.GetCount() == 0) {
-			updateOperationTab();
-		}
-	};
-	
-	bRemoveOperation.WhenPush = [=] {
 		int i = clOperations.GetCursor();
-		if (i >= 0) {
-			operations.Remove(i);
-			delete currentOperation;
-			currentOperation = NULL;
-			clOperations.Remove(i);
-			updateOperationTab();
-		}
+		if (i < 0) return;
+		Operation* removed = operations[i];
+		operations.Remove(i);
+		clOperations.Remove(i);
+		if (!clOperations.IsCursor() && !operations.IsEmpty())
+			clOperations.SetCursor(operations.GetCount() - 1);
+		delete removed;
 	};
-	
-	tOperationSettings.Add(operationArrayTab, t_("Array"));
-	tOperationSettings.Add(operationRoundlessTab, t_("Roundless"));
-	//tOperationSettings.Add(operationMillingTab, t_("Milling")).Disable();
-	
-	operationArrayTab.WhenAction =
-	operationRoundlessTab.WhenAction =
-	operationMillingTab.WhenAction = [=] {
+	bRemoveOperation.WhenPush = [=] { clOperations.WhenRemove(); };
+
+	arrayPanel.WhenAction = roundlessPanel.WhenAction = [=] {
 		viewer.updateOperationView();
 		clOperations.Refresh();
 	};
-	
-	operationArrayTab.WhenPushToolEditor =
-	operationRoundlessTab.WhenPushToolEditor =
-	operationMillingTab.WhenPushToolEditor  = [=] {
+
+	arrayPanel.WhenPushToolEditor = roundlessPanel.WhenPushToolEditor = [=] {
 		if (settingsWindow.toolEditor.IsOpen()) {
 			settingsWindow.toolEditor.SetFocus();
 		} else {
@@ -150,9 +105,8 @@ EasyCncCAM::EasyCncCAM() {
 		}
 	};
 	settingsWindow.toolEditor.WhenClose = [=] {
-		operationArrayTab.updateToolList();
-		operationRoundlessTab.updateToolList();
-		operationMillingTab.updateToolList();
+		arrayPanel.updateToolList();
+		roundlessPanel.updateToolList();
 		settingsWindow.toolEditor.Close();
 	};
 	settingsWindow.WhenClose = [=] {
@@ -163,21 +117,8 @@ EasyCncCAM::EasyCncCAM() {
 		viewer.Refresh();
 	};
 	
-	if (Settings::tools.GetCount() > 0) {
-		OperationDrillArray *op = new OperationDrillArray();
-		op->setTool(Settings::tools[0]);
-		currentOperation = op;
-		operations.Add(currentOperation);
-		clOperations.Add((int64)currentOperation);
-	}
-	
-	tOperationSettings.WhenAction = [=]{
-		updateOperationTab();
-	};
-	
 	viewer.setOperations(&operations, &currentOperation);
-	
-	clOperations.SetCursor(clOperations.GetCount()-1);
+	updateOperationPanel();
 	
 	bGenerate.WhenPush = [=] {
 		if (!Settings::isValidFileExt()) {
@@ -232,9 +173,8 @@ EasyCncCAM::EasyCncCAM() {
 
 EasyCncCAM::~EasyCncCAM() {
 	viewer.setOperations(NULL, NULL);
-	operationArrayTab.setOperation(NULL);
-	operationRoundlessTab.setOperation(NULL);
-	operationMillingTab.setOperation(NULL);
+	arrayPanel.setOperation(nullptr);
+	roundlessPanel.setOperation(nullptr);
 	currentOperation = NULL;
 	int cnt = operations.GetCount();
 	for (int i=cnt-1; i>=0; --i) {
@@ -242,40 +182,29 @@ EasyCncCAM::~EasyCncCAM() {
 	}
 }
 
-int EasyCncCAM::FindOperation(Operation *op) {
-	int cnt = operations.GetCount();
-	for (int i=0; i<cnt; ++i) {
-		if (operations[i] == op) return i;
+void EasyCncCAM::addOperation(OperationDrill* operation) {
+	if (currentOperation) {
+		operation->setTool(currentOperation->getTool());
+		operation->setDepth(currentOperation->getDepth());
+		operation->setDiameter(currentOperation->getDiameter());
+	} else if (!Settings::tools.IsEmpty()) {
+		operation->setTool(Settings::tools[0]);
 	}
-	return -1;
+	operations.Add(operation);
+	clOperations.Add((int64)operation);
+	clOperations.SetCursor(clOperations.GetCount() - 1);
 }
 
-void EasyCncCAM::updateOperationTab() {
-	Operation* newOp = NULL;
-	switch (tOperationSettings.Get()) {
-		case 0: {
-			newOp = operationArrayTab.setOperation(currentOperation);
-			break;
-		}
-		case 1: {
-			newOp = operationRoundlessTab.setOperation(currentOperation);
-			break;
-		}
-		case 2: {
-			newOp = operationMillingTab.setOperation(currentOperation);
-			break;
-		}
-	}
-	if (newOp) { // transform operation
-		int idx = FindOperation(currentOperation);
-		if (idx >= 0) {
-			operations[idx] = newOp;
-			clOperations.Set(idx, (int64)newOp);
-			delete currentOperation;
-			currentOperation = newOp;
-		}
-	}
-	tOperationSettings.Enable(currentOperation != NULL);
+void EasyCncCAM::updateOperationPanel() {
+	auto* array = dynamic_cast<OperationDrillArray*>(currentOperation);
+	auto* roundless = dynamic_cast<OperationDrillRoundless*>(currentOperation);
+	arrayPanel.setOperation(array);
+	roundlessPanel.setOperation(roundless);
+	arrayPanel.Show(array != nullptr);
+	roundlessPanel.Show(roundless != nullptr);
+	operationSettings.Show(currentOperation != nullptr);
+	bRemoveOperation.Enable(currentOperation != nullptr);
+	bGenerate.Enable(operations.GetCount() > 0);
 	viewer.updateOperationView();
 }
 

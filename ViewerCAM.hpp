@@ -181,7 +181,7 @@ public:
 				}
 			}
 		} else {
-			viewRect = {-100., -100., 100., 100.};
+			viewRect = {-1., -1., 1., 1.};
 		}
 		addViewMargins();
 		Refresh();

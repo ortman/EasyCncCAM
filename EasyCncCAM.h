@@ -18,11 +18,10 @@ private:
 	FileSel sel;
 	Operation *currentOperation = NULL;
 	Vector<Operation*> operations;
-	OperationArrayTab operationArrayTab;
-	OperationRoundlessTab operationRoundlessTab;
-	OperationMillingTab operationMillingTab;
-	int FindOperation(Operation *op);
-	void updateOperationTab();
+	OperationArrayPanel arrayPanel;
+	OperationRoundlessPanel roundlessPanel;
+	void addOperation(OperationDrill* operation);
+	void updateOperationPanel();
 public:
 	EasyCncCAM();
 	~EasyCncCAM();

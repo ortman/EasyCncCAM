@@ -156,7 +156,7 @@ public:
 
 };
 
-class OperationArrayTab : public WithOperationArray<Ctrl> {
+class OperationArrayPanel : public WithOperationArray<ParentCtrl> {
 private:
 	OperationDrillArray *operation = NULL;
 
@@ -177,7 +177,7 @@ private:
 	
 public:
 	Event<> WhenPushToolEditor;
-	OperationArrayTab() {
+	OperationArrayPanel() {
 		CtrlLayout(*this);
 		updateToolList();
 		bToolEditor.WhenPush = [=] {
@@ -301,9 +301,9 @@ public:
 			}
 		};
 	}
-	OperationDrillArray* setOperation(Operation *operation) {
-		if (operation == NULL) {
-			this->operation = NULL;
+	void setOperation(OperationDrillArray* drArray) {
+		operation = drArray;
+		if (!operation) {
 			dlTool = -1;
 			eDepth.Clear();
 			eDiameter.Clear();
@@ -321,14 +321,8 @@ public:
 			oOnCenter <<= false;
 			dlWidthType <<= OperationDrillArray::LenAll;
 			dlHeightType <<= OperationDrillArray::LenAll;
-			return NULL;
+			return;
 		}
-		OperationDrillArray *drArray = dynamic_cast<OperationDrillArray*>(operation);
-		bool isCreateNew = (drArray == NULL);
-		if (isCreateNew) {
-			drArray = new OperationDrillArray(operation);
-		}
-		this->operation = drArray;
 		dlTool <<= drArray->getTool();
 		drArray->updateDiameterField(eDiameter);
 		eDepth <<= drArray->getDepth();
@@ -340,8 +334,6 @@ public:
 		dlWidthType <<= drArray->getWidthType();
 		dlHeightType <<= drArray->getHeightType();
 		updateSizeFields();
-		
-		return isCreateNew ? drArray : NULL;
 	}
 	void updateToolList() {
 		dlTool.Clear();
