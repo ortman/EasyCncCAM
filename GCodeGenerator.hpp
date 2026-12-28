@@ -7,6 +7,12 @@
 using namespace Upp;
 
 class GCodeGenerator {
+	static String compactNumber(double value) {
+		String number = FormatDouble(value, 6, FD_FIX);
+		number.Replace(".", "P");
+		return number;
+	}
+
 public:
 	template <class T>
 	static String Generate(const Vector<Operation*> &operations) {
@@ -39,25 +45,41 @@ public:
 		return s;
 	}
 
-	static String GenerateFileName(const Vector<Operation*> &operations) {
-		Tool tool;
+	static String GenerateFileName(const Vector<Operation*>& operations,
+	                               const Index<String>& usedNames = Index<String>()) {
+		if (operations.IsEmpty() || !Settings::isValidFileExt()) return "";
+		const Tool& tool = operations[0]->getTool();
 		double depth = 0.;
 		int count = 0;
-		OperationDrill *dr;
 		for (Operation* o : operations) {
-			if (tool.diameter == 0.) tool = o->getTool();
-			if (tool == o->getTool()) {
-				if (o->getDepth() > depth) depth = o->getDepth();
-				dr = dynamic_cast<OperationDrill*>(o);
-				if (dr) {
-					count += dr->getDrills().GetCount();
-				}
-			}
+			depth = max(depth, o->getDepth());
+			OperationDrill* dr = dynamic_cast<OperationDrill*>(o);
+			if (dr) count += dr->getDrills().GetCount();
 		}
-		if (count) {
-			return Format("D%0.4g`x%0.5g(%i).", tool.diameter, depth, count) + Settings::fileExt;
+
+		String base;
+		String diameter = "D" + compactNumber(tool.diameter);
+		if (Settings::fileNameStyle == Settings::Detailed) {
+			base = Format("D%0.4g`x%0.5g", tool.diameter, depth);
+			if (count) base << "(" << count << ")";
 		} else {
-			return Format("D%0.4g`x%0.5g.", tool.diameter, depth) + Settings::fileExt;
+			base = diameter + "X" + compactNumber(depth);
+			if (count && Settings::fileNameStyle == Settings::Compact) base << "N" << count;
+		}
+
+		const String ext = "." + Settings::exportExtension();
+		const bool short83 = Settings::fileNameStyle == Settings::Short83;
+		if ((!short83 || base.GetCount() <= 8) && usedNames.Find(ToUpper(base + ext)) < 0)
+			return base + ext;
+
+		// Prefer a readable diameter, even if the full name is too long or already used.
+		for (int n = 1; ; ++n) {
+			String name = base + "V" + IntStr(n);
+			if (short83) {
+				name = diameter + (diameter.GetCount() <= 5 ? Format("N%02d", n) : Format("N%d", n));
+				if (name.GetCount() > 8) name = Format("D%07d", n);
+			}
+			if (usedNames.Find(ToUpper(name + ext)) < 0) return name + ext;
 		}
 	}
 

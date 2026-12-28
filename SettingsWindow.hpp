@@ -7,16 +7,15 @@ class SettingsWindow : public WithSettingsLayout<TopWindow> {
 private:
 	void updateFields() {
 		eFileExt <<= Settings::fileExt;
+		dlFileNameStyle <<= (int)Settings::fileNameStyle;
 		cViewerBG <<= Settings::viewerBG;
 		cDrillColor <<= Settings::drillColor;
 		eDrillLineWidth <<= Settings::drillLineWidth;
-		cDrillCenterColor <<= Settings::drillCenterColor;
 		cMeasurersColor <<= Settings::measurersColor;
 		eMeasurersFont <<= Settings::measurersFont.GetHeight();
 		eMeasurersLineWidth <<= Settings::measurersLineWidth;
 		eMeasurersArrowSize <<= Settings::measurersArrowSize;
 		eMeasurersArrowAngle <<= Settings::measurersArrowAngle * 360. / M_PI;
-		oViewerAutoRescale <<= Settings::viewerAutoRescale;
 	}
 public:
 	ToolEditor toolEditor;
@@ -24,6 +23,9 @@ public:
 	SettingsWindow() {
 		CtrlLayout(*this, t_("Settings"));
 		Sizeable().Zoomable();
+		dlFileNameStyle.Add(Settings::Detailed, t_("Detailed"));
+		dlFileNameStyle.Add(Settings::Compact, t_("Compact"));
+		dlFileNameStyle.Add(Settings::Short83, "8.3");
 		
 		bToolEditor.WhenPush = [=] {
 			if (toolEditor.IsOpen()) {
@@ -38,11 +40,19 @@ public:
 			WhenAction();
 		};
 		bSave.WhenPush = [=] {
+			if (!Settings::isValidFileExt()) {
+				ErrorOK(t_("For 8.3, enter 1 to 3 Latin letters or digits for the extension."));
+				return;
+			}
 			Settings::Save();
 			WhenClose();
 		};
 		bCancel.WhenPush = [=] {
 			WhenClose();
+		};
+		dlFileNameStyle.WhenAction = [=] {
+			Settings::fileNameStyle = (Settings::FileNameStyle)(int)~dlFileNameStyle;
+			WhenAction();
 		};
 		eFileExt.WhenAction = [=] {
 			Settings::fileExt = ~eFileExt;
@@ -58,10 +68,6 @@ public:
 		};
 		eDrillLineWidth.WhenAction = [=] {
 			Settings::drillLineWidth = ~eDrillLineWidth;
-			WhenAction();
-		};
-		cDrillCenterColor.WhenAction = [=] {
-			Settings::drillCenterColor = ~cDrillCenterColor;
 			WhenAction();
 		};
 		cMeasurersColor.WhenAction = [=] {
@@ -83,9 +89,6 @@ public:
 		eMeasurersArrowAngle.WhenAction = [=] {
 			Settings::measurersArrowAngle = (double)~eMeasurersArrowAngle * M_PI / 360.;
 			WhenAction();
-		};
-		oViewerAutoRescale.WhenAction = [=] {
-			Settings::viewerAutoRescale = ~oViewerAutoRescale;
 		};
 	}
 

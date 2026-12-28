@@ -147,7 +147,7 @@ public:
 	}
 	
 	void updateOperationView() {
-		if (Settings::viewerAutoRescale && currentOp != NULL && *currentOp != NULL) {
+		if (currentOp != NULL && *currentOp != NULL) {
 			Rectf operationRect = (*currentOp)->getRect();
 			// Expand the area inside the margins before restoring the padding.
 			double inset = (1. - 1. / viewMarginFactor) / 2.;
