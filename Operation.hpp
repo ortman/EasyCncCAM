@@ -4,10 +4,12 @@
 #include <CtrlLib/CtrlLib.h>
 #include <initializer_list>
 
-class OperationDiameterEdit : public Upp::EditDoubleSpin {
+#include "EditFormula.hpp"
+
+class OperationDiameterEdit : public EditFormula {
 public:
 	void LostFocus() override {
-		Upp::EditDoubleSpin::LostFocus();
+		EditFormula::LostFocus();
 		const Upp::Value value = GetData();
 		if (value.IsError() || Upp::IsNull(value)) WhenAction();
 	}
@@ -176,17 +178,23 @@ protected:
 	
 public:
 	virtual ~Operation() {};
+	
 	virtual Rectf getRect() {return {0., 0., 1., 1.};};
+	
 	virtual String ToString() {
 		return t_("Operation");
 	}
+	
 	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false) {
 	}
+	
 	virtual void calculate() {
 	}
+	
 	Tool& getTool() {
 		return tool;
 	}
+	
 	void setTool(const Tool& tool) {
 		if (this->tool == tool) return;
 		this->tool = tool;
@@ -198,27 +206,39 @@ public:
 		}
 		calculate();
 	}
+	
 	double getDiameter() const { return diameter; }
+	
 	void setDiameter(double d) {
 		if (tool.type == Tool::Drill) return;
 		if (tool.type == Tool::Mill && (!IsFin(d) || d <= tool.diameter)) return;
 		diameter = IsFin(d) && d > 0. ? d : 0.;
 	}
-	void updateDiameterField(EditDoubleSpin& field) const {
+	
+	void updateDiameterField(EditFormula& field) const {
 		field.Enable(tool.type != Tool::Drill);
 		field.Min(tool.type == Tool::Mill ? tool.diameter + 0.000001 : 0.);
 		field <<= diameter > 0. ? diameter : double(Null);
 	}
-	void editDiameter(EditDoubleSpin& field) {
+	
+	void editDiameter(EditFormula& field) {
 		Value value = field.GetData();
 		if (!value.IsError()) setDiameter(value);
 		if (tool.type == Tool::Mill && !field.HasFocus()) field <<= diameter;
 	}
+	
 	double getDepth() {return depth;}
+	
 	void setDepth(double d) {depth = d;}
+	
 	virtual const String gcode(GCode& g) {
 		return "";
 	}
+	
+	static String MesureValString(double value) {
+		return FormatDouble(value, 3, Upp::FD_FIX);
+	}
 };
+
 
 #endif

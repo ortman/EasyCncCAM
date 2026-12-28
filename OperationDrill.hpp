@@ -102,13 +102,13 @@ public:
 		if (isMeasurers && drills.GetCount() > 0) {
 			const Pointf &d = drills[0];
 			DrawMeasureDiameter(p, scale, d.x, d.y, diameter,
-					(String(tool.type == Tool::Thread ? "M" : "Ø") + DblStr(diameter)),
+					(String(tool.type == Tool::Thread ? "M" : "Ø") + MesureValString(diameter)),
 					tool.type == Tool::Thread ? -30. : 45.);
 			if (center.x != 0.) {
 				if (center.x > 0.)
-					DrawMeasureLine(p, scale, 0., 0., center.x, 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., 0., center.x, 0., MesureValString(abs(center.x)), Settings::measurersArrowSize / scale);
 				else
-					DrawMeasureLine(p, scale, center.x, 0., 0., 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, center.x, 0., 0., 0., MesureValString(abs(center.x)), Settings::measurersArrowSize / scale);
 				if (center.y != 0.) {
 					p.Move(center.x, 0.); p.Line(center.x, center.y);
 					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
@@ -116,9 +116,9 @@ public:
 			}
 			if (center.y != 0.) {
 				if (center.y > 0.)
-					DrawMeasureLine(p, scale, 0., center.y, 0., 0.,DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., center.y, 0., 0.,MesureValString(abs(center.y)), Settings::measurersArrowSize / scale);
 				else
-					DrawMeasureLine(p, scale, 0., 0., 0., center.y, DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., 0., 0., center.y, MesureValString(abs(center.y)), Settings::measurersArrowSize / scale);
 				if (center.x != 0.) {
 					p.Move(0., center.y); p.Line(center.x, center.y);
 					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
@@ -151,7 +151,7 @@ public:
 		const char* name = tool.type == Tool::Thread ? t_("Threading") :
 		                   tool.type == Tool::Mill ? t_("Milling") : t_("Drilling");
 		return String(name) +
-				" (" + DblStr(diameter) + "x" + DblStr(depth) + ")";
+				" (" + MesureValString(diameter) + "x" + MesureValString(depth) + ")";
 	}
 	
 	String validate() {

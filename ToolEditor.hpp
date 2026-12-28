@@ -69,6 +69,15 @@ public:
 		dlSearchType = 0;
 		
 		clTools.SetDisplay(toolListDisplay).RowMode().ItemWidth(100).ItemHeight(100);
+		clTools.WhenDrag = [=] {
+			if (clTools.IsCursor())
+				clTools.DoDragAndDrop(InternalClip(clTools, "tool-editor"), clTools.GetDragSample(), DND_MOVE);
+		};
+		clTools.WhenDropInsert = [=](int i, PasteClip& d) {
+			if (GetInternalPtr<ColumnList>(d, "tool-editor") == &clTools &&
+			    AcceptInternal<ColumnList>(d, "tool-editor"))
+				clTools.InsertDrop(i, d);
+		};
 		clTools.WhenSel = [=] {
 			int i = clTools.GetCursor();
 			if (i >= 0) {

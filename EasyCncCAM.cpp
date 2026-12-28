@@ -6,8 +6,6 @@ EasyCncCAM::EasyCncCAM() {
 	Icon(ResourceImage::Mill2());
 	LargeIcon(ResourceImage::Mill2());
 	Sizeable().Zoomable();
-	sel.Type("GCode (*." + Settings::fileExt + ")", "*." + Settings::fileExt);
-	sel.Type("All files (*.*)", "*.*");
 	
 	bShowCoordinates.SetImage(ResourceImage::Coordinates());
 	bShowAll.SetImage(ResourceImage::ShowAll());
@@ -182,6 +180,12 @@ EasyCncCAM::EasyCncCAM() {
 	clOperations.SetCursor(clOperations.GetCount()-1);
 	
 	bGenerate.WhenPush = [=] {
+		if (!Settings::isValidFileExt()) {
+			ErrorOK(t_("For 8.3, enter 1 to 3 Latin letters or digits for the extension."));
+			return;
+		}
+		String ext = Settings::exportExtension();
+		sel.ClearTypes().Type("GCode (*." + ext + ")", "*." + ext).AllFilesType().ActiveType(0);
 		String dir = GCodeGenerator::GetSaveDirectory();
 		if (!dir.IsEmpty()) sel.ActiveDir(dir);
 		
@@ -191,21 +195,32 @@ EasyCncCAM::EasyCncCAM() {
 			ErrorOK(error);
 			return;
 		}
+		Index<String> usedNames;
 		for (const Vector<Operation*>& toolOperations : grOperations.GetValues()) {
 			String out = GCodeGenerator::Generate<GCodeMach3>(toolOperations);
 			if (out.IsEmpty()) {
 				ErrorOK(t_("Failed to generate G-code."));
 				return;
 			}
-			sel.Set(GCodeGenerator::GenerateFileName(toolOperations));
-			if (sel.ExecuteSaveAs() && !sel.Get().IsEmpty()) {
+			String name = GCodeGenerator::GenerateFileName(toolOperations, usedNames);
+			sel.Set(name);
+			while (sel.ExecuteSaveAs() && !sel.Get().IsEmpty()) {
+				if (Settings::fileNameStyle == Settings::Short83 &&
+				    (!Settings::isFileNamePart(GetFileTitle(sel.Get()), 8) ||
+				     !Settings::isFileNamePart(GetFileExt(sel.Get()).Mid(1), 3))) {
+					ErrorOK(t_("Use up to 8 Latin letters or digits for the name and up to 3 for the extension."));
+					sel.Set(name);
+					continue;
+				}
 				FileOut f;
 				if (f.Open(~sel)) {
 					f.Put(out);
 					f.Close();
+					usedNames.Add(ToUpper(GetFileName(sel.Get())));
 				} else {
 					ErrorOK("Can not save file!");
 				}
+				break;
 			}
 		}
 	};

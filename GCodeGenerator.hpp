@@ -7,6 +7,12 @@
 using namespace Upp;
 
 class GCodeGenerator {
+	static String compactNumber(double value) {
+		String number = FormatDouble(value, 6, FD_FIX);
+		number.Replace(".", "P");
+		return number;
+	}
+
 public:
 	static String GroupOperations(const Vector<Operation*>& operations,
 	                              VectorMap<Tool::GroupKey, Vector<Operation*>>& groups) {
@@ -61,36 +67,41 @@ public:
 		return s;
 	}
 
-	static String GenerateFileName(const Vector<Operation*> &operations) {
-		if (operations.IsEmpty()) return "";
+	static String GenerateFileName(const Vector<Operation*>& operations,
+	                               const Index<String>& usedNames = Index<String>()) {
+		if (operations.IsEmpty() || !Settings::isValidFileExt()) return "";
 		const Tool& tool = operations[0]->getTool();
-		const double diameter = operations[0]->getDiameter();
 		double depth = 0.;
 		int count = 0;
-		bool mixedDiameter = false;
-		bool mixedPitch = false;
 		for (Operation* o : operations) {
 			depth = max(depth, o->getDepth());
-			mixedDiameter |= diameter != o->getDiameter();
-			mixedPitch |= tool.threadStep != o->getTool().threadStep;
 			OperationDrill* dr = dynamic_cast<OperationDrill*>(o);
 			if (dr) count += dr->getDrills().GetCount();
 		}
-		String name;
-		if (tool.type == Tool::Thread) {
-			name << "M" << (mixedDiameter ? String("mix") : DblStr(diameter));
-			name << "x" << (mixedPitch ? String("mix") : DblStr(tool.threadStep));
-			name << "_D" << DblStr(tool.diameter) << "_L" << DblStr(tool.length);
-			name << "_Z" << DblStr(depth);
-		} else if (tool.type == Tool::Mill) {
-			name << "Mill" << (mixedDiameter ? String("mix") : DblStr(diameter));
-			name << "_D" << DblStr(tool.diameter) << "_L" << DblStr(tool.length);
-			name << "_Z" << DblStr(depth);
+		String base;
+		String diameter = String(tool.type == Tool::Thread ? "T" : "D") + compactNumber(tool.diameter);
+		if (Settings::fileNameStyle == Settings::Detailed) {
+			base = Format(String(tool.type == Tool::Thread ? "T" : "D") + "%0.4g`x%0.5g", tool.diameter, depth);
+			if (count) base << "(" << count << ")";
 		} else {
-			name = Format("D%0.4g`x%0.5g", tool.diameter, depth);
+			base = diameter + "X" + compactNumber(depth);
+			if (count && Settings::fileNameStyle == Settings::Compact) base << "N" << count;
 		}
-		if (count) name << "(" << count << ")";
-		return name << "." << Settings::fileExt;
+
+		const String ext = "." + Settings::exportExtension();
+		const bool short83 = Settings::fileNameStyle == Settings::Short83;
+		if ((!short83 || base.GetCount() <= 8) && usedNames.Find(ToUpper(base + ext)) < 0)
+			return base + ext;
+
+		// Prefer a readable diameter, even if the full name is too long or already used.
+		for (int n = 1; ; ++n) {
+			String name = base + "V" + IntStr(n);
+			if (short83) {
+				name = diameter + (diameter.GetCount() <= 5 ? Format("N%02d", n) : Format("N%d", n));
+				if (name.GetCount() > 8) name = Format("D%07d", n);
+			}
+			if (usedNames.Find(ToUpper(name + ext)) < 0) return name + ext;
+		}
 	}
 
 	static String GetSaveDirectory() {

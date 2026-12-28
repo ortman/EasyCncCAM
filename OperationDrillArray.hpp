@@ -143,13 +143,13 @@ public:
 					yBottom = center.y;
 				}
 				if (tool.type != Tool::Thread) {
-					DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, DblStr(size.cx), diameter / 2. + 10. / scale);
+					DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, MesureValString(size.cx), diameter / 2. + 10. / scale);
 				}
 			} else {
 				xRight = center.x;
 			}
 			if (count.cy > 1 && tool.type != Tool::Thread) {
-				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, DblStr(size.cy), diameter / 2. + 10. / scale);
+				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, MesureValString(size.cy), diameter / 2. + 10. / scale);
 			}
 		}
 	}
@@ -199,22 +199,24 @@ public:
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation) {
+			if (operation && IsFin(d) && d > 0.) {
 				operation->setDepth(d);
 				Action();
 			}
 		};
 		eCenterShiftX.WhenAction = [=] {
-			if (operation) {
+			double x = eCenterShiftX;
+			if (operation && IsFin(x)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({eCenterShiftX, center.y});
+				operation->setCenter({x, center.y});
 				Action();
 			}
 		};
 		eCenterShiftY.WhenAction = [=] {
-			if (operation) {
+			double y = eCenterShiftY;
+			if (operation && IsFin(y)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({center.x, eCenterShiftY});
+				operation->setCenter({center.x, y});
 				Action();
 			}
 		};
@@ -232,7 +234,7 @@ public:
 		};
 		eWidth.WhenAction = [=] {
 			double w = eWidth;
-			if (operation && operation->getCount().cx > 1 && w > 0.) {
+			if (operation && operation->getCount().cx > 1 && IsFin(w) && w > 0.) {
 				Sizef size = operation->getSize();
 				if (operation->getWidthType() == OperationDrillArray::LenAll) {
 					operation->setSize({w, size.cy});
@@ -256,7 +258,7 @@ public:
 		};
 		eHeight.WhenAction = [=] {
 			double h = eHeight;
-			if (operation && operation->getCount().cy > 1 && h > 0.) {
+			if (operation && operation->getCount().cy > 1 && IsFin(h) && h > 0.) {
 				Sizef size = operation->getSize();
 				if (operation->getHeightType() == OperationDrillArray::LenAll) {
 					operation->setSize({size.cx, h});
