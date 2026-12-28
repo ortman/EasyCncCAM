@@ -26,9 +26,22 @@ class OperationList : public ColumnList {
 	OperationListDisplay operationListDisplay;
 public:
 	Event<> WhenRemove;
+	Event<int, int> WhenMove;
 	
 	OperationList() {
 		SetDisplay(operationListDisplay);
+		WhenDrag = [=] {
+			if (IsCursor())
+				DoDragAndDrop(InternalClip(*this, "operations"), GetDragSample(), DND_MOVE);
+		};
+		WhenDropInsert = [=](int i, PasteClip& d) {
+			if (d.GetAction() != DND_MOVE || GetInternalPtr<OperationList>(d, "operations") != this ||
+			    !AcceptInternal<OperationList>(d, "operations")) return;
+			int from = GetCursor();
+			if (from < 0 || i == from || i == from + 1) return;
+			InsertDrop(i, *this, d);
+			WhenMove(from, GetCursor());
+		};
 	}
 	
 	virtual bool HotKey(dword key) {

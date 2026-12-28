@@ -69,8 +69,14 @@ EasyCncCAM::EasyCncCAM() {
 
 	clOperations.WhenSel = [=] {
 		int i = clOperations.GetCursor();
-		currentOperation = i >= 0 ? operations[i] : nullptr;
+		currentOperation = i >= 0 ? (Operation*)(int64)clOperations.GetValue(i) : nullptr;
 		updateOperationPanel();
+	};
+
+	clOperations.WhenMove = [=](int from, int to) {
+		Operation* moved = operations[from];
+		operations.Remove(from);
+		operations.Insert(to, moved);
 	};
 	
 	clOperations.WhenLeftDouble = [=] {
