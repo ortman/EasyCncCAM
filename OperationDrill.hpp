@@ -18,12 +18,12 @@ public:
 		p.Stroke(Settings::drillLineWidth / scale, isCurrent ? Green : Settings::drillColor);
 		if (isMeasurers && drills.GetCount() > 0) {
 			const Pointf &d = drills[0];
-			DrawMeasureDiameter(p, scale, d.x, d.y, tool.diameter, ("Ø" + DblStr(tool.diameter)));
+			DrawMeasureDiameter(p, scale, d.x, d.y, tool.diameter, ("Ø" + MesureValString(tool.diameter)));
 			if (center.x != 0.) {
 				if (center.x > 0.)
-					DrawMeasureLine(p, scale, 0., 0., center.x, 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., 0., center.x, 0., MesureValString(abs(center.x)), Settings::measurersArrowSize / scale);
 				else
-					DrawMeasureLine(p, scale, center.x, 0., 0., 0., DblStr(abs(center.x)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, center.x, 0., 0., 0., MesureValString(abs(center.x)), Settings::measurersArrowSize / scale);
 				if (center.y != 0.) {
 					p.Move(center.x, 0.); p.Line(center.x, center.y);
 					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
@@ -31,9 +31,9 @@ public:
 			}
 			if (center.y != 0.) {
 				if (center.y > 0.)
-					DrawMeasureLine(p, scale, 0., center.y, 0., 0.,DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., center.y, 0., 0.,MesureValString(abs(center.y)), Settings::measurersArrowSize / scale);
 				else
-					DrawMeasureLine(p, scale, 0., 0., 0., center.y, DblStr(abs(center.y)), Settings::measurersArrowSize / scale);
+					DrawMeasureLine(p, scale, 0., 0., 0., center.y, MesureValString(abs(center.y)), Settings::measurersArrowSize / scale);
 				if (center.x != 0.) {
 					p.Move(0., center.y); p.Line(center.x, center.y);
 					p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
@@ -62,7 +62,7 @@ public:
 	Vector<Pointf>& getDrills() {return drills;}
 		
 	virtual String ToString() {
-		return String(t_("Drill(")) + DblStr(tool.diameter) + "x" + DblStr(depth) + ")";
+		return String(t_("Drill(")) + MesureValString(tool.diameter) + "x" + MesureValString(depth) + ")";
 	}
 	
 	virtual const String gcode(GCode &g) {

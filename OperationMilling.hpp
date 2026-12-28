@@ -61,7 +61,7 @@ public:
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation && d > 0.) {
+			if (operation && IsFin(d) && d > 0.) {
 				operation->setDepth(d);
 				Action();
 			}

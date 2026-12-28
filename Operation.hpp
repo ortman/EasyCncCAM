@@ -3,6 +3,7 @@
 
 #include <Core/Core.h>
 
+#include "EditFormula.hpp"
 #define LAYOUTFILE <EasyCncCAM/OperationTab.lay>
 #include <CtrlCore/lay.h>
 #include "Tool.hpp"
@@ -109,25 +110,38 @@ protected:
 	
 public:
 	virtual ~Operation() {};
+	
 	virtual Rectf getRect() {return {0., 0., 1., 1.};};
+	
 	virtual String ToString() {
 		return t_("Operation");
 	}
+	
 	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false) {
 	}
+	
 	virtual void calculate() {
 	}
+	
 	Tool& getTool() {
 		return tool;
 	}
+	
 	void setTool(const Tool& tool) {
 		this->tool = tool;
 		calculate();
 	}
+	
 	double getDepth() {return depth;}
+	
 	void setDepth(double d) {depth = d;}
+	
 	virtual const String gcode(GCode& g) {
 		return "";
+	}
+	
+	static String MesureValString(double value) {
+		return FormatDouble(value, 3, Upp::FD_FIX);
 	}
 };
 

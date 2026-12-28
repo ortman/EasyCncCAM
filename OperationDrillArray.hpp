@@ -134,7 +134,7 @@ public:
 	}
 	
 	virtual String ToString() override {
-		return String(t_("Drilling")) + "(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ") " + t_("Array:") + " " + count.ToString();
+		return String(t_("Drilling")) + "(" + MesureValString(tool.diameter) + " x " + MesureValString(depth) + ") " + t_("Array:") + " " + count.ToString();
 	}
 	
 	virtual void Draw(DrawPainter &p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isCurrent = false) override {
@@ -155,12 +155,12 @@ public:
 				} else {
 					yBottom = center.y;
 				}
-				DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, DblStr(size.cx), tool.diameter / 2. + 10. / scale);
+				DrawMeasureLine(p, scale, xLeft, yBottom, xRight, yBottom, MesureValString(size.cx), tool.diameter / 2. + 10. / scale);
 			} else {
 				xRight = center.x;
 			}
 			if (count.cy > 1) {
-				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, DblStr(size.cy), tool.diameter / 2. + 10. / scale);
+				DrawMeasureLine(p, scale, xRight, yBottom, xRight, yTop, MesureValString(size.cy), tool.diameter / 2. + 10. / scale);
 			}
 		}
 	}
@@ -188,22 +188,24 @@ public:
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation && d > 0.) {
+			if (operation && IsFin(d) && d > 0.) {
 				operation->setDepth(d);
 				Action();
 			}
 		};
 		eCenterShiftX.WhenAction = [=] {
-			if (operation) {
+			double x = eCenterShiftX;
+			if (operation && IsFin(x)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({eCenterShiftX, center.y});
+				operation->setCenter({x, center.y});
 				Action();
 			}
 		};
 		eCenterShiftY.WhenAction = [=] {
-			if (operation) {
+			double y = eCenterShiftY;
+			if (operation && IsFin(y)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({center.x, eCenterShiftY});
+				operation->setCenter({center.x, y});
 				Action();
 			}
 		};
@@ -230,7 +232,7 @@ public:
 		};
 		eWidth.WhenAction = [=] {
 			double w = eWidth;
-			if (operation && w > 0.) {
+			if (operation && IsFin(w) && w > 0.) {
 				Sizef size = operation->getSize();
 				if (operation->getWidthType() == OperationDrillArray::LenAll) {
 					operation->setSize({w, size.cy});
@@ -263,7 +265,7 @@ public:
 		};
 		eHeight.WhenAction = [=] {
 			double h = eHeight;
-			if (operation && h > 0.) {
+			if (operation && IsFin(h) && h > 0.) {
 				Sizef size = operation->getSize();
 				if (operation->getWidthType() == OperationDrillArray::LenAll) {
 					operation->setSize({size.cx, h});
