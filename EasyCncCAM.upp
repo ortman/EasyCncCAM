@@ -4,15 +4,17 @@ uses
 	CtrlLib;
 
 file
+	EditFormula.hpp,
 	Tool.hpp,
 	Resource.h,
-	OperationList.hpp,
 	EasyCncCAM.h,
+	OperationList.hpp,
 	OperationTab.lay,
+	Operation.hpp,
+	OperationDrill.hpp,
+	OperationDrillArray.hpp,
 	OperationDrillRoundless.hpp,
 	OperationMilling.hpp,
-	OperationDrillArray.hpp,
-	OperationDrill.hpp,
 	Translation.t,
 	EasyCncCAM.cpp,
 	GCodeMach3.hpp,
@@ -21,7 +23,6 @@ file
 	SettingsWindow.hpp,
 	ViewerCAM.hpp,
 	Settings.hpp,
-	Operation.hpp,
 	ToolEditor.hpp,
 	EasyCncCAM.lay,
 	EasyCncCAM.iml;

@@ -10,11 +10,10 @@ enum ODR_RD {
 
 class OperationDrillRoundless : public OperationDrill {
 private:
-	double radius = 15.;
+	double diameter = 30.;
 	int count = 6;
 	double startAngle = 0.;
 	double sector = 360.;
-	bool showAsDiameter = false;
 	
 	void calculate() override {
 		drills.clear();
@@ -26,8 +25,8 @@ private:
 		}
 		for (int i=0; i<count; ++i) {
 			drills.Add({
-				center.x + radius * cos(startAngle * M_PI/180. + shiftAngle*i),
-				center.y + radius * sin(startAngle * M_PI/180. + shiftAngle*i)
+				center.x + diameter / 2. * cos(startAngle * M_PI / 180. + shiftAngle * i),
+				center.y + diameter / 2. * sin(startAngle * M_PI / 180. + shiftAngle * i)
 			});
 		}
 	}
@@ -41,25 +40,17 @@ public:
 		calculate();
 	}
 	
-	OperationDrillRoundless(Pointf center, double radius, int count, double startAngle, double sector) {
-		setRoundless(center, radius, count, startAngle, sector);
+	OperationDrillRoundless(Pointf center, double diameter, int count, double startAngle, double sector) {
+		setRoundless(center, diameter, count, startAngle, sector);
 	}
 	
-	double getRadius() {
-		return radius;
+	double getDiameter() {
+		return diameter;
 	}
 	
-	void setRadius(const double r) {
-		radius = r;
+	void setDiameter(const double d) {
+		diameter = d;
 		calculate();
-	}
-	
-	bool IsShowAsDiameter() {
-		return showAsDiameter;
-	}
-	
-	void SetAsDiameter(bool asDiameter) {
-		showAsDiameter = asDiameter;
 	}
 	
 	int getCount() {
@@ -89,10 +80,10 @@ public:
 		calculate();
 	}
 	
-	void setRoundless(Pointf center, double radius, int count, double startAngle, double sector) {
-		if (radius <= 0. || count <= 0) return;
+	void setRoundless(Pointf center, double diameter, int count, double startAngle, double sector) {
+		if (diameter <= 0. || count <= 0) return;
 		this->center = center;
-		this->radius = radius;
+		this->diameter = diameter;
 		this->count = count;
 		this->startAngle = startAngle;
 		this->sector = sector;
@@ -100,8 +91,8 @@ public:
 	}
 	
 	Rectf getRect() override {
-		double width2 = (radius * 2. + tool.diameter) / 2.;
-		double height2 = (radius * 2. + tool.diameter) / 2.;
+		double width2 = (diameter + tool.diameter) / 2.;
+		double height2 = (diameter + tool.diameter) / 2.;
 		return {
 			-width2 + center.x,
 			-height2 + center.y,
@@ -112,47 +103,43 @@ public:
 	
 	virtual String ToString() override {
 		return String(tool.type == Tool::Thread ? t_("Threading") : t_("Drilling")) +
-				"(" + DblStr(tool.diameter) + " x " + DblStr(depth) + ") " + t_("Radius:") + " " + DblStr(radius) + ", " + t_("Count:") + " " + IntStr(count);
+		       "(" + MesureValString(tool.diameter) + " x " + MesureValString(depth) + ") " + t_("Diameter:") + " " + MesureValString(diameter) + ", " + t_("Count:") + " " + IntStr(count);
 	}
 	
 	virtual void Draw(DrawPainter& p, Rectf& viewRect, double scale, bool isMeasurers = false, bool isCurrent = false) override {
 		OperationDrill::Draw(p, viewRect, scale, isMeasurers, isCurrent);
 		if (isMeasurers) {
 			if (sector > 0. && sector < 360.) {
-				double radiusArc = radius / 2.;
+				double radiusArc = diameter / 4.;
 				p.Move(center);
 				p.Line(
-					center.x + radius * cos(startAngle * M_PI/180.),
-					center.y - radius * sin(-startAngle * M_PI/180.)
+					center.x + diameter / 2. * cos(startAngle * M_PI / 180.),
+					center.y - diameter / 2. * sin(-startAngle * M_PI / 180.)
 				);
-				p.Arc(center, radius, startAngle * M_PI/180., (sector) * M_PI/180.);
+				p.Arc(center, diameter / 2., startAngle * M_PI / 180., (sector) * M_PI / 180.);
 				p.Line(center);
 				p.Move(
-					center.x + radiusArc * cos(startAngle * M_PI/180.),
-					center.y - radiusArc * sin(-startAngle * M_PI/180.)
+					center.x + radiusArc * cos(startAngle * M_PI / 180.),
+					center.y - radiusArc * sin(-startAngle * M_PI / 180.)
 				);
-				p.Arc(center, radiusArc, startAngle * M_PI/180., (sector) * M_PI/180.);
+				p.Arc(center, radiusArc, startAngle * M_PI / 180., (sector) * M_PI / 180.);
 				p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
 				DrawMeasureRadius(p, scale,
 					center.x, center.y,
-					radius,
-					showAsDiameter ? "Ø" + DblStr(radius * 2.) : "R" + DblStr(radius),
+					diameter / 2.,
+					"Ø" + MesureValString(diameter),
 					startAngle + sector / 2.
 				);
-				String textAngle = DblStr(sector) + "°";
+				String textAngle = MesureValString(sector) + "°";
 				Size textAngleSz = GetTextSize(textAngle, Settings::measurersFont);
 				DrawText(p, scale,
 				         (center.x + (radiusArc + 20./scale) * cos((-sector/2. - startAngle) * M_PI/180.)) - textAngleSz.cx/2./scale,
 				         (center.y - (radiusArc + 20./scale) * sin((-sector/2. - startAngle) * M_PI/180.)) + textAngleSz.cy/2./scale,
 				         0., textAngle, Settings::measurersFont, Settings::measurersColor);
 			} else {
-				p.Circle(center.x, center.y, radius);
+				p.Circle(center.x, center.y, diameter / 2.);
 				p.Stroke(Settings::measurersLineWidth / scale, Settings::measurersColor);
-				if (showAsDiameter) {
-					DrawMeasureDiameter(p, scale, center.x, center.y, radius * 2., "Ø" + DblStr(radius * 2.));
-				} else {
-					DrawMeasureRadius(p, scale, center.x, center.y, radius, "R" + DblStr(radius));
-				}
+				DrawMeasureDiameter(p, scale, center.x, center.y, diameter, "Ø" + MesureValString(diameter));
 			}
 		}
 	}
@@ -167,11 +154,7 @@ public:
 	Event<> WhenPushToolEditor;
 	OperationRoundlessTab() {
 		CtrlLayout(*this);
-		updateToolList();
-		dlRadius.Add({
-			{ODR_Radius , t_("Radius")},
-			{ODR_Diameter , t_("Diameter")}
-		});
+		updateToolList();;
 		bToolEditor.WhenPush = [=] {
 			WhenPushToolEditor();
 		};
@@ -184,41 +167,33 @@ public:
 		};
 		eDepth.WhenAction = [=] {
 			double d = eDepth;
-			if (operation && d > 0.) {
+			if (operation && IsFin(d) && d > 0.) {
 				operation->setDepth(d);
 				Action();
 			}
 		};
 		eCenterShiftX.WhenAction = [=] {
-			if (operation) {
+			double x = eCenterShiftX;
+			if (operation && IsFin(x)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({eCenterShiftX, center.y});
+				operation->setCenter({x, center.y});
 				Action();
 			}
 		};
 		eCenterShiftY.WhenAction = [=] {
-			if (operation) {
+			double y = eCenterShiftY;
+			if (operation && IsFin(y)) {
 				Pointf center = operation->getCenter();
-				operation->setCenter({center.x, eCenterShiftY});
+				operation->setCenter({center.x, y});
 				Action();
 			}
 		};
-		eRadius.WhenAction = [=] {
-			double r = eRadius;
-			if (operation && r > 0.) {
-				operation->setRadius(r / (int)dlRadius.GetData());
+		eDiameter.WhenAction = [=] {
+			double d = eDiameter;
+			if (operation && IsFin(d) && d > 0.) {
+				operation->setDiameter(d);
 				Action();
 			}
-		};
-		dlRadius.WhenAction = [=] {
-			if (dlRadius.GetData() == ODR_Radius) {
-				eRadius <<= (double)~eRadius / 2.;
-				operation->SetAsDiameter(false);
-			} else {
-				eRadius <<= (double)~eRadius * 2.;
-				operation->SetAsDiameter(true);
-			}
-			eRadius.WhenAction();
 		};
 		eCount.WhenAction = [=] {
 			int c = eCount;
@@ -228,14 +203,16 @@ public:
 			}
 		};
 		eStartAngle.WhenAction = [=] {
-			if (operation) {
-				operation->setStartAngle(eStartAngle);
+			double angle = eStartAngle;
+			if (operation && IsFin(angle)) {
+				operation->setStartAngle(angle);
 				Action();
 			}
 		};
 		eSector.WhenAction = [=] {
-			if (operation) {
-				operation->setSector(eSector);
+			double sector = eSector;
+			if (operation && IsFin(sector)) {
+				operation->setSector(sector);
 				Action();
 			}
 		};
@@ -248,7 +225,7 @@ public:
 			eDepth.Clear();
 			eCenterShiftX.Clear();
 			eCenterShiftY.Clear();
-			eRadius.Clear();
+			eDiameter.Clear();
 			eCount.Clear();
 			eStartAngle.Clear();
 			eSector.Clear();
@@ -260,12 +237,11 @@ public:
 			drRoundless = new OperationDrillRoundless(operation);
 		}
 		this->operation = drRoundless;
-		dlRadius <<= drRoundless->IsShowAsDiameter() ? ODR_Diameter : ODR_Radius;
 		dlTool <<= drRoundless->getTool();
 		eDepth <<= drRoundless->getDepth();
 		eCenterShiftX <<= drRoundless->getCenter().x;
 		eCenterShiftY <<= drRoundless->getCenter().y;
-		eRadius <<= drRoundless->getRadius();
+		eDiameter <<= drRoundless->getDiameter();
 		eCount <<= drRoundless->getCount();
 		eStartAngle <<= drRoundless->getStartAngle();
 		eSector <<= drRoundless->getSector();
